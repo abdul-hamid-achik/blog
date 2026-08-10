@@ -9,9 +9,9 @@ metadata: { feature: projects, priority: critical, tags: [filters, a11y] }
 
 outcomes:
   - id: reset_restores_every_project
-    description: resetting restores all thirty-four project disclosures
+    description: resetting restores all thirty-six project disclosures
     verify:
-      count: { selector: "#project-directory details", equals: 34 }
+      count: { selector: "#project-directory details", equals: 36 }
   - id: reset_clears_search_and_filter
     description: the search is empty and the All work filter is active
     verify:
@@ -60,4 +60,4 @@ steps:
         Boolean(reset);
   - wait: { selector: "#project-cortex", timeoutMs: 10000 }
   - snapshot: { interactive: true, label: project_directory_reset }
-contractHash: sha256:1d41fda370225866553bea2a2055ad19d862dd398693673b5c45e9185f3db63c
+contractHash: sha256:beed0a05aadaf54bdbd2dee9f6f87bac2f27addc1ad8edb554d35be7f5264eb1

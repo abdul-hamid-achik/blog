@@ -23,7 +23,7 @@
   {
     "id": "project:LinkGlow",
     "title": "LinkGlow",
-    "description": "Browser extension for link auditing and SEO analysis",
+    "description": "Link analyzer and placement monitoring for SEO",
     "href": "/projects#project-linkglow",
     "kind": "Project"
   },
@@ -142,7 +142,7 @@
   {
     "id": "project:ClipIt.now",
     "title": "ClipIt.now",
-    "description": "AI-powered video clipping platform",
+    "description": "Semantic retrieval over long-form video",
     "href": "/projects#project-clipit-now",
     "kind": "Project"
   },
@@ -163,7 +163,7 @@
   {
     "id": "project:blankcode",
     "title": "blankcode",
-    "description": "Interactive fill-in-the-blank coding exercises",
+    "description": "Fill-in-the-blank coding practice graded by real test runs",
     "href": "/projects#project-blankcode",
     "kind": "Project"
   },
@@ -184,14 +184,14 @@
   {
     "id": "project:rosewood",
     "title": "rosewood",
-    "description": "Native macOS code editor in Swift and SwiftUI (docs coming soon)",
+    "description": "Native macOS code editor in Swift and SwiftUI",
     "href": "/projects#project-rosewood",
     "kind": "Project"
   },
   {
     "id": "project:local-agent",
     "title": "local-agent",
-    "description": "Local-first terminal coding agent powered by Ollama",
+    "description": "Local-first terminal coding agent powered by Ollama — local-agent.dev",
     "href": "/projects#project-local-agent",
     "kind": "Project"
   },
@@ -224,10 +224,31 @@
     "kind": "Project"
   },
   {
+    "id": "project:minerva",
+    "title": "minerva",
+    "description": "Agent library operator and stack readiness CLI/MCP — minervacli.dev",
+    "href": "/projects#project-minerva",
+    "kind": "Project"
+  },
+  {
     "id": "project:dahdit",
     "title": "dahdit",
     "description": "Duolingo-style Morse code learning app (docs coming soon)",
     "href": "/projects#project-dahdit",
+    "kind": "Project"
+  },
+  {
+    "id": "project:chalupa",
+    "title": "chalupa",
+    "description": "Ephemeral DigitalOcean environments from your Docker Compose file",
+    "href": "/projects#project-chalupa",
+    "kind": "Project"
+  },
+  {
+    "id": "project:cartographer",
+    "title": "cartographer",
+    "description": "Evidence-first control plane for AI-search visibility",
+    "href": "/projects#project-cartographer",
     "kind": "Project"
   },
   {

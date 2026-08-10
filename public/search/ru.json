@@ -23,7 +23,7 @@
   {
     "id": "project:LinkGlow",
     "title": "LinkGlow",
-    "description": "Расширение браузера для аудита ссылок и SEO-анализа",
+    "description": "Анализатор ссылок и мониторинг размещений для SEO",
     "href": "/projects#project-linkglow",
     "kind": "Project"
   },
@@ -142,7 +142,7 @@
   {
     "id": "project:ClipIt.now",
     "title": "ClipIt.now",
-    "description": "Платформа для нарезки видео с помощью ИИ",
+    "description": "Семантический поиск по длинным видео",
     "href": "/projects#project-clipit-now",
     "kind": "Project"
   },
@@ -163,7 +163,7 @@
   {
     "id": "project:blankcode",
     "title": "blankcode",
-    "description": "Интерактивные упражнения по программированию с заполнением пропусков",
+    "description": "Практика кода с заполнением пропусков и проверкой реальными тестами",
     "href": "/projects#project-blankcode",
     "kind": "Project"
   },
@@ -224,10 +224,31 @@
     "kind": "Project"
   },
   {
+    "id": "project:minerva",
+    "title": "minerva",
+    "description": "Оператор агентной библиотеки и CLI/MCP проверки готовности стека — minervacli.dev",
+    "href": "/projects#project-minerva",
+    "kind": "Project"
+  },
+  {
     "id": "project:dahdit",
     "title": "dahdit",
     "description": "Приложение для изучения азбуки Морзе в стиле Duolingo (документация готовится)",
     "href": "/projects#project-dahdit",
+    "kind": "Project"
+  },
+  {
+    "id": "project:chalupa",
+    "title": "chalupa",
+    "description": "Эфемерные окружения в DigitalOcean из вашего Docker Compose",
+    "href": "/projects#project-chalupa",
+    "kind": "Project"
+  },
+  {
+    "id": "project:cartographer",
+    "title": "cartographer",
+    "description": "Панель управления видимостью бренда в ИИ-поиске на основе доказательств",
+    "href": "/projects#project-cartographer",
     "kind": "Project"
   },
   {

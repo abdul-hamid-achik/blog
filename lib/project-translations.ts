@@ -54,10 +54,9 @@ export const projectTranslations: Record<
       ],
     },
     LinkGlow: {
-      description:
-        "Extensión de navegador para auditoría de enlaces y análisis SEO",
+      description: "Analizador de enlaces y monitoreo de placements para SEO",
       longDescription:
-        "Extensión para Chrome + Firefox que resalta visualmente y clasifica los enlaces internos y externos de cualquier página. Prioriza la privacidad con procesamiento local, sincronización opcional en la nube y funciones impulsadas por IA.",
+        "Pega cualquier URL y LinkGlow clasifica cada enlace de la página — interno o externo, follow, nofollow, sponsored o UGC — y muestra una vista interactiva que resalta cada enlace sobre la página real. El analizador gratuito es la puerta de entrada; el producto es el monitoreo de placements: sigue los backlinks que ganaste o pagaste y recibe alertas cuando uno se rompe, desaparece o cambia silenciosamente a nofollow.",
     },
     hitspec: {
       description: "Herramienta de pruebas de API HTTP basada en archivos",
@@ -179,9 +178,9 @@ export const projectTranslations: Record<
         "Campo de batalla multijugador en línea basado en texto donde la estrategia importa más que los reflejos. Combate 5 contra 5 por turnos en intervalos de 4 segundos, con 18 héroes inspirados en la programación, más de 40 objetos, árboles de talentos, fase de draft, sistema de denegación, recompra, juego de visión y medidas antitrampas con detección de abandonos y cola de baja prioridad.",
     },
     "ClipIt.now": {
-      description: "Plataforma de creación de clips de video impulsada por IA",
+      description: "Recuperación semántica sobre video de larga duración",
       longDescription:
-        "Transforma videos largos en clips compartibles mediante IA. Sube el material, describe en lenguaje natural qué clips necesitas y recibe segmentos editados profesionalmente en cuestión de minutos. Creada para creadores de contenido, profesionales de marketing y equipos de medios que necesitan producir clips a escala sin edición manual.",
+        "Sube una entrevista de dos horas y pide 'las tres mejores preguntas del anfitrión' o 'cada vez que mencionan el precio': ClipIt devuelve rangos de tiempo exactos con una justificación escrita para cada coincidencia, respaldada por la transcripción. Es una herramienta de recuperación, no una máquina de viralidad. Los clips compartidos llevan su evidencia — transcripción, justificación y código de tiempo — y la ingesta, transcodificación y streaming de video corren sobre Mux.",
     },
     musicpractice: {
       description:
@@ -197,9 +196,9 @@ export const projectTranslations: Record<
     },
     blankcode: {
       description:
-        "Ejercicios interactivos de programación para rellenar espacios en blanco",
+        "Práctica de código para completar espacios, calificada ejecutando pruebas reales",
       longDescription:
-        "Plataforma de aprendizaje interactiva que enseña programación mediante práctica dirigida. En lugar de ejercicios abiertos, los estudiantes completan fragmentos de código con espacios estratégicamente ocultos, desarrollando memoria muscular para la sintaxis y los patrones. Admite varios lenguajes y cuenta con una biblioteca de ejercicios en crecimiento.",
+        "Enseña programación mediante ejercicios de completar espacios sobre código real: el punto medio entre la opción múltiple y el editor en blanco. Cada envío se califica ejecutando de verdad la suite de pruebas del ejercicio dentro de una microVM aislada, y un motor de repetición espaciada SM-2 programa los repasos. Las rutas cubren TypeScript, Python, Go, Rust, Vue y React, e incluyen ejercicios para trabajar eficazmente con agentes de IA.",
     },
     "tarot-tcg": {
       description:
@@ -277,6 +276,32 @@ export const projectTranslations: Record<
       longDescription:
         "Operador de biblioteca y CLI/MCP de preparación de stack para el árbol compartido ~/.agents, creado con Go y Cobra. Gestiona skills y perfiles de agentes en disco (la misma estructura que carga local-agent), genera perfiles a partir de plantillas y sondea herramientas compañeras (bob, cortex, mcphub, codemap, vecgrep) usando nombres binarios reales con verificaciones de salud por niveles. Motor de sugerencias clasificadas, registro de analítica de solo adición, diagnósticos profundos de preparación y un servidor MCP stdio completo.",
     },
+    chalupa: {
+      description:
+        "Entornos efímeros en DigitalOcean a partir de tu Docker Compose",
+      longDescription:
+        "Convierte un subconjunto de un proyecto Docker Compose en un entorno desechable en DigitalOcean. El cómputo y los datos viven en stacks de Pulumi separados, así que los entornos pueden destruirse y recrearse libremente mientras los volúmenes persistentes sobreviven. Los servicios nunca se exponen a internet — solo SSH es alcanzable, a través de un firewall explícito — y cada ejecución muestra una vista previa censurada de lo que va a aprovisionar antes de tocar la nube. Se distribuye vía npm y un instalador de una línea, con un plano de control alojado para equipos.",
+      stage: "v0.9.4 en npm",
+      proof: "Cómputo desechable · stacks de datos protegidos",
+      features: [
+        "Levanta una copia desechable de tu stack desde compose.yaml",
+        "Exposición solo por SSH mediante un firewall explícito",
+        "Cómputo y datos persistentes en stacks de Pulumi separados",
+        "Vista previa censurada de cada cambio antes de aprovisionar",
+      ],
+    },
+    cartographer: {
+      description:
+        "Plano de control con evidencia para visibilidad en búsqueda con IA",
+      longDescription:
+        "Mide y mejora cómo aparece una marca en superficies de búsqueda con IA como ChatGPT y Perplexity. Cada observación queda ligada al modelo exacto que la produjo, con cobertura de consultas, citas, confianza, planificación de campañas y recomendaciones de páginas trazables hasta la evidencia. SaaS multi-tenant con seguridad a nivel de fila en cada tabla, roles de base de datos separados para runtime, facturación y migraciones, ejecuciones de flujo duraderas con vías de recuperación auditadas y una demo pública determinista.",
+      features: [
+        "Observaciones por modelo con citas y confianza",
+        "Cobertura de consultas y planificación de campañas ligadas a evidencia",
+        "Seguridad a nivel de fila en cada tabla de cada tenant",
+        "Ejecuciones de flujo duraderas con recuperación auditada",
+      ],
+    },
   },
   ru: {
     cortex: {
@@ -323,9 +348,9 @@ export const projectTranslations: Record<
       ],
     },
     LinkGlow: {
-      description: "Расширение браузера для аудита ссылок и SEO-анализа",
+      description: "Анализатор ссылок и мониторинг размещений для SEO",
       longDescription:
-        "Расширение для Chrome + Firefox, которое наглядно выделяет и классифицирует внутренние и внешние ссылки на любой странице. Конфиденциальность прежде всего: локальная обработка, необязательная облачная синхронизация и функции на базе ИИ.",
+        "Вставьте любой URL — LinkGlow классифицирует каждую ссылку на странице (внутренняя или внешняя, follow, nofollow, sponsored или UGC) и отображает интерактивную подсветку прямо поверх реальной страницы. Бесплатный анализатор — это входная дверь; сам продукт — мониторинг размещений: отслеживайте заработанные или оплаченные обратные ссылки и получайте уведомления, когда ссылка ломается, исчезает или незаметно становится nofollow.",
     },
     hitspec: {
       description: "Фреймворк тестирования HTTP API на основе файлов",
@@ -445,9 +470,9 @@ export const projectTranslations: Record<
         "Текстовая многопользовательская онлайновая боевая арена, где стратегия важнее реакции. Пошаговые бои 5 на 5 с четырёхсекундными тактами, 18 героями на тему программирования, более чем 40 предметами, деревьями талантов, фазой драфта, системой добивания своих, выкупом, механикой обзора и защитой от читеров с выявлением покинувших игру и очередью низкого приоритета.",
     },
     "ClipIt.now": {
-      description: "Платформа для нарезки видео с помощью ИИ",
+      description: "Семантический поиск по длинным видео",
       longDescription:
-        "Превращайте длинные видео в клипы, которыми удобно делиться, с помощью ИИ. Загрузите материал, опишите нужные фрагменты естественным языком и через несколько минут получите профессионально смонтированные отрезки. Создана для авторов контента, маркетологов и медиакоманд, которым нужно массово выпускать клипы без ручного монтажа.",
+        "Загрузите двухчасовое интервью и попросите «три лучших вопроса ведущего» или «каждое упоминание цены» — ClipIt вернёт точные временные диапазоны с письменным обоснованием каждого совпадения, подкреплённым транскриптом. Это инструмент поиска, а не машина виральности. У опубликованных клипов сохраняются доказательства — транскрипт, обоснование и тайм-код, а загрузка, транскодирование и трансляция видео работают на Mux.",
     },
     musicpractice: {
       description:
@@ -462,9 +487,9 @@ export const projectTranslations: Record<
     },
     blankcode: {
       description:
-        "Интерактивные упражнения по программированию с заполнением пропусков",
+        "Практика кода с заполнением пропусков и проверкой реальными тестами",
       longDescription:
-        "Интерактивная учебная платформа, которая обучает программированию посредством целенаправленной практики. Вместо открытых заданий учащиеся заполняют специально оставленные пропуски в коде, развивая мышечную память для синтаксиса и паттернов. Поддерживает несколько языков и постоянно пополняемую библиотеку упражнений.",
+        "Обучает программированию через упражнения с заполнением пропусков в настоящем коде — золотая середина между тестом с вариантами ответов и пустым редактором. Каждое решение проверяется реальным запуском тестов упражнения в изолированной микро-ВМ, а механизм интервального повторения SM-2 планирует повторения. Треки охватывают TypeScript, Python, Go, Rust, Vue и React, включая упражнения по эффективной работе с ИИ-агентами.",
     },
     "tarot-tcg": {
       description:
@@ -540,6 +565,32 @@ export const projectTranslations: Record<
       longDescription:
         "Оператор библиотеки и CLI/MCP проверки готовности стека для общего дерева ~/.agents, созданный на Go и Cobra. Управляет навыками и профилями агентов на диске (та же структура, что загружает local-agent), создаёт профили из шаблонов и проверяет сопутствующие инструменты (bob, cortex, mcphub, codemap, vecgrep) по реальным именам бинарников с многоуровневыми проверками состояния. Ранжированный движок рекомендаций, журнал аналитики только на добавление, глубокая диагностика готовности и полноценный MCP-сервер через stdio.",
     },
+    chalupa: {
+      description:
+        "Эфемерные окружения в DigitalOcean из вашего Docker Compose",
+      longDescription:
+        "Превращает часть проекта Docker Compose в одноразовое окружение в DigitalOcean. Вычисления и данные живут в отдельных стеках Pulumi, поэтому окружения можно свободно уничтожать и пересоздавать, а постоянные тома сохраняются. Сервисы никогда не открываются в публичный интернет — доступен только SSH через явно заданный файрвол, и каждый запуск показывает отредактированный предпросмотр того, что будет создано, прежде чем коснуться облака. Распространяется через npm и однострочный установщик, с облачной панелью управления для команд.",
+      stage: "v0.9.4 в npm",
+      proof: "Одноразовые вычисления · защищённые стеки данных",
+      features: [
+        "Одноразовая копия вашего стека из compose.yaml",
+        "Наружу открыт только SSH через явный файрвол",
+        "Вычисления и постоянные данные в отдельных стеках Pulumi",
+        "Отредактированный предпросмотр всех изменений перед развёртыванием",
+      ],
+    },
+    cartographer: {
+      description:
+        "Панель управления видимостью бренда в ИИ-поиске на основе доказательств",
+      longDescription:
+        "Измеряет и улучшает то, как бренд появляется в ИИ-поисковых системах, таких как ChatGPT и Perplexity. Каждое наблюдение привязано к конкретной модели, которая его произвела: покрытие запросов, цитаты, уверенность, планирование кампаний и рекомендации по страницам остаются прослеживаемыми до доказательств. Многопользовательский SaaS с защитой на уровне строк для каждой таблицы, отдельными ролями базы данных для рантайма, биллинга и миграций, устойчивыми запусками процессов с аудируемыми путями восстановления и детерминированной публичной демо-версией.",
+      features: [
+        "Наблюдения по каждой модели с цитатами и уверенностью",
+        "Покрытие запросов и планирование кампаний на основе доказательств",
+        "Защита на уровне строк для каждой таблицы каждого клиента",
+        "Устойчивые запуски процессов с аудируемым восстановлением",
+      ],
+    },
   },
 };
 
@@ -549,9 +600,9 @@ const projectFeatureTranslations: Record<
 > = {
   es: {
     LinkGlow: [
-      "Clasificación visual de enlaces con resaltados personalizables",
-      "Agrupación por dominio y sugerencias impulsadas por IA",
-      "Privacidad ante todo, con todo el procesamiento en local",
+      "Vista interactiva que clasifica cada enlace de la página",
+      "Detección de follow, nofollow, sponsored y UGC",
+      "Monitoreo de placements con alertas por enlaces rotos o nofollow",
     ],
     hitspec: [
       "26 operadores de aserción con pruebas de instantáneas",
@@ -618,9 +669,9 @@ const projectFeatureTranslations: Record<
       "Persistencia de estado en Redis con recuperación automática tras reinicios",
     ],
     "ClipIt.now": [
-      "Descripción de clips en lenguaje natural",
-      "Carga de hasta 2 GB de video",
-      "Extracción de segmentos con IA en cuestión de minutos",
+      "Pide momentos en lenguaje natural y obtén rangos de tiempo exactos",
+      "Cada coincidencia incluye una justificación respaldada por la transcripción",
+      "Los clips compartidos llevan su evidencia consigo",
     ],
     musicpractice: [
       "Renderizado interactivo de tablatura con AlphaTab",
@@ -633,9 +684,9 @@ const projectFeatureTranslations: Record<
       "Arquitectura monorepo con Turborepo",
     ],
     blankcode: [
-      "Retos de programación para completar espacios en blanco",
-      "Compatibilidad con varios lenguajes",
-      "Biblioteca de ejercicios en crecimiento",
+      "Envíos calificados ejecutando las pruebas de verdad en un sandbox",
+      "La repetición espaciada SM-2 programa tu siguiente repaso",
+      "Rutas de TypeScript, Python, Go, Rust, Vue y React",
     ],
     "tarot-tcg": [
       "El simbolismo del tarot se encuentra con la mecánica TCG",
@@ -684,9 +735,9 @@ const projectFeatureTranslations: Record<
   },
   ru: {
     LinkGlow: [
-      "Наглядная классификация ссылок с настраиваемым выделением",
-      "Группировка по доменам и рекомендации на базе ИИ",
-      "Конфиденциальность прежде всего: вся обработка выполняется локально",
+      "Интерактивная подсветка с классификацией каждой ссылки на странице",
+      "Определение follow, nofollow, sponsored и UGC",
+      "Мониторинг размещений с уведомлениями о битых и nofollow-ссылках",
     ],
     hitspec: [
       "26 операторов утверждений и тестирование снимками",
@@ -753,9 +804,9 @@ const projectFeatureTranslations: Record<
       "Хранение состояния в Redis с автоматическим восстановлением после перезапуска",
     ],
     "ClipIt.now": [
-      "Описание нужных клипов на естественном языке",
-      "Загрузка видео объёмом до 2 ГБ",
-      "Извлечение фрагментов с помощью ИИ за считаные минуты",
+      "Запрашивайте моменты обычным языком и получайте точные диапазоны",
+      "Каждое совпадение сопровождается обоснованием на основе транскрипта",
+      "Опубликованные клипы сохраняют свои доказательства",
     ],
     musicpractice: [
       "Интерактивное отображение табулатуры через AlphaTab",
@@ -768,9 +819,9 @@ const projectFeatureTranslations: Record<
       "Архитектура монорепозитория на Turborepo",
     ],
     blankcode: [
-      "Задачи по программированию с заполнением пропусков",
-      "Поддержка нескольких языков",
-      "Растущая библиотека упражнений",
+      "Решения проверяются реальным запуском тестов в песочнице",
+      "Интервальное повторение SM-2 планирует следующий повтор",
+      "Треки по TypeScript, Python, Go, Rust, Vue и React",
     ],
     "tarot-tcg": [
       "Символика Таро встречается с механикой TCG",

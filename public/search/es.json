@@ -23,7 +23,7 @@
   {
     "id": "project:LinkGlow",
     "title": "LinkGlow",
-    "description": "Extensión de navegador para auditoría de enlaces y análisis SEO",
+    "description": "Analizador de enlaces y monitoreo de placements para SEO",
     "href": "/projects#project-linkglow",
     "kind": "Project"
   },
@@ -142,7 +142,7 @@
   {
     "id": "project:ClipIt.now",
     "title": "ClipIt.now",
-    "description": "Plataforma de creación de clips de video impulsada por IA",
+    "description": "Recuperación semántica sobre video de larga duración",
     "href": "/projects#project-clipit-now",
     "kind": "Project"
   },
@@ -163,7 +163,7 @@
   {
     "id": "project:blankcode",
     "title": "blankcode",
-    "description": "Ejercicios interactivos de programación para rellenar espacios en blanco",
+    "description": "Práctica de código para completar espacios, calificada ejecutando pruebas reales",
     "href": "/projects#project-blankcode",
     "kind": "Project"
   },
@@ -224,10 +224,31 @@
     "kind": "Project"
   },
   {
+    "id": "project:minerva",
+    "title": "minerva",
+    "description": "Operador de biblioteca de agentes y CLI/MCP de preparación de stack — minervacli.dev",
+    "href": "/projects#project-minerva",
+    "kind": "Project"
+  },
+  {
     "id": "project:dahdit",
     "title": "dahdit",
     "description": "Aplicación para aprender código Morse al estilo Duolingo (documentación próximamente)",
     "href": "/projects#project-dahdit",
+    "kind": "Project"
+  },
+  {
+    "id": "project:chalupa",
+    "title": "chalupa",
+    "description": "Entornos efímeros en DigitalOcean a partir de tu Docker Compose",
+    "href": "/projects#project-chalupa",
+    "kind": "Project"
+  },
+  {
+    "id": "project:cartographer",
+    "title": "cartographer",
+    "description": "Plano de control con evidencia para visibilidad en búsqueda con IA",
+    "href": "/projects#project-cartographer",
     "kind": "Project"
   },
   {

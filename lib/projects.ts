@@ -97,17 +97,17 @@ export const projects: Project[] = [
   // Featured Products
   {
     name: "LinkGlow",
-    description: "Browser extension for link auditing and SEO analysis",
+    description: "Link analyzer and placement monitoring for SEO",
     longDescription:
-      "Chrome + Firefox extension that visually highlights and classifies internal/external links on any page. Privacy-first with local processing, optional cloud sync, and AI-powered features.",
+      "Paste any URL and LinkGlow classifies every link on the page — internal or external, follow, nofollow, sponsored, or UGC — and renders an interactive glow view highlighting each link over the real page. The free analyzer is the front door; the product is placement monitoring: track the backlinks you've earned or paid for and get alerted when one breaks, disappears, or silently flips to nofollow.",
     category: "product",
-    tech: ["TypeScript", "React 19", "Next.js", "Chrome MV3", "Firefox MV2"],
+    tech: ["Next.js", "TypeScript", "Drizzle", "PostgreSQL", "Firecrawl"],
     website: "https://linkglow.io",
     featured: true,
     features: [
-      "Visual link classification with customizable highlights",
-      "Domain grouping & AI-powered suggestions",
-      "Privacy-first, all local processing",
+      "Interactive glow view classifying every link on a page",
+      "Follow, nofollow, sponsored, and UGC detection",
+      "Placement monitoring with alerts on broken or nofollow links",
     ],
   },
   {
@@ -369,6 +369,7 @@ export const projects: Project[] = [
     category: "product",
     tech: ["Nuxt 4", "Vue 3", "Effect-TS", "PostgreSQL", "Redis", "Bun"],
     github: "https://github.com/abdul-hamid-achik/termina",
+    website: "https://www.terminamoba.com",
     featured: true,
     features: [
       "18 programming-themed heroes with distinct abilities",
@@ -379,17 +380,17 @@ export const projects: Project[] = [
   },
   {
     name: "ClipIt.now",
-    description: "AI-powered video clipping platform",
+    description: "Semantic retrieval over long-form video",
     longDescription:
-      "Transform long-form video into shareable clips using AI. Upload footage, describe your clipping needs in natural language, and receive professionally cut segments within minutes. Built for content creators, marketers, and media teams who need to produce clips at scale without manual editing.",
+      "Upload a two-hour interview and ask for 'the three best questions the host asked' or 'every time they mention pricing' — ClipIt returns exact time ranges with a written rationale for each match, backed by the transcript. A retrieval tool, not a virality machine. Shared clips carry their evidence — transcript, rationale, and timecode — and video ingest, transcoding, and streaming run on Mux.",
     category: "product",
-    tech: ["Nuxt", "Vue 3", "Tailwind CSS", "AI/ML"],
+    tech: ["Nuxt 4", "Vue 3", "Mux", "PostgreSQL", "Stripe"],
     website: "https://clipit.now",
     featured: true,
     features: [
-      "Natural language clip descriptions",
-      "Upload up to 2GB of video",
-      "AI-powered segment extraction in minutes",
+      "Ask for moments in plain language, get exact time ranges",
+      "Every match comes with a transcript-backed rationale",
+      "Shared clips carry their evidence with them",
     ],
   },
   {
@@ -426,17 +427,25 @@ export const projects: Project[] = [
   },
   {
     name: "blankcode",
-    description: "Interactive fill-in-the-blank coding exercises",
+    description: "Fill-in-the-blank coding practice graded by real test runs",
     longDescription:
-      "Interactive learning platform that teaches programming through targeted practice. Instead of open-ended exercises, learners fill in strategically blanked-out code, building muscle memory for syntax and patterns. Supports multiple languages with a growing library of exercises.",
+      "Teaches programming through fill-in-the-blank exercises over real code — the middle ground between multiple choice and a blank editor. Every submission is graded by actually executing the exercise's test suite inside an isolated sandbox microVM, and an SM-2 spaced-repetition engine schedules reviews. Tracks cover TypeScript, Python, Go, Rust, Vue, and React, including exercises for working effectively with AI coding agents.",
     category: "product",
-    tech: ["Bun", "Vue 3", "NestJS", "TypeScript", "PostgreSQL"],
+    tech: [
+      "Nuxt 4",
+      "TypeScript",
+      "Effect",
+      "PostgreSQL",
+      "Vercel Sandbox",
+      "Stripe",
+    ],
     github: "https://github.com/abdul-hamid-achik/blankcode",
+    website: "https://blankcode.dev",
     featured: true,
     features: [
-      "Fill-in-the-blank coding challenges",
-      "Multiple language support",
-      "Growing exercise library",
+      "Submissions graded by really running the tests in a sandbox",
+      "SM-2 spaced repetition schedules what you review next",
+      "Tracks for TypeScript, Python, Go, Rust, Vue, and React",
     ],
   },
   {
@@ -603,6 +612,48 @@ export const projects: Project[] = [
       "GraphQL API with Bun, Hono, Pothos, and Drizzle",
       "SRS, gamification with XP/streaks/hearts/unlocks, 15+ achievements",
       "Core Haptics and CoreAudio Morse playback",
+    ],
+  },
+  {
+    name: "chalupa",
+    description:
+      "Ephemeral DigitalOcean environments from your Docker Compose file",
+    longDescription:
+      "Turns a subset of a Docker Compose project into a disposable environment on DigitalOcean. Compute and data live in separate Pulumi stacks, so environments can be destroyed and recreated freely while persistent volumes survive. Services are never exposed to the public internet — only SSH is reachable, through an explicit firewall — and every run shows a redacted preview of what it will provision before touching the cloud. Distributed via npm and a one-line installer, with a hosted control plane for teams.",
+    category: "product",
+    tech: ["Bun", "TypeScript", "Pulumi", "DigitalOcean", "Docker Compose"],
+    website: "https://chalupa.run",
+    featured: true,
+    stage: "v0.9.4 on npm",
+    proof: "Disposable compute · protected data stacks",
+    features: [
+      "Spin up a disposable copy of your stack from compose.yaml",
+      "SSH-only exposure through an explicit firewall",
+      "Compute and persistent data in separate Pulumi stacks",
+      "Redacted preview of every change before anything is provisioned",
+    ],
+  },
+  {
+    name: "cartographer",
+    description: "Evidence-first control plane for AI-search visibility",
+    longDescription:
+      "Measures and improves how a brand appears in AI-powered search surfaces such as ChatGPT and Perplexity. Every observation is tied to the exact model that produced it, with query coverage, citations, confidence, campaign planning, and page recommendations that stay traceable back to evidence. Multi-tenant SaaS with row-level security on every table, separate database roles for runtime, billing, and migrations, durable workflow runs with audited recovery paths, and a deterministic public demo.",
+    category: "product",
+    tech: [
+      "Next.js",
+      "TypeScript",
+      "Drizzle",
+      "PostgreSQL",
+      "Stripe",
+      "Vercel Workflows",
+    ],
+    website: "https://cartographer.tools",
+    featured: true,
+    features: [
+      "Per-model observations with citations and confidence",
+      "Query coverage and campaign planning tied to evidence",
+      "Row-level security enforced across every tenant table",
+      "Durable workflow runs with audited recovery paths",
     ],
   },
 ];
