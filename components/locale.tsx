@@ -11,6 +11,7 @@ import {
 import { usePathname } from "@/navigation";
 import { getLocaleSwitchPath, getLocalizedPath } from "@/lib/site-url";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 
 const locales = ["en", "es", "ru"];
 type Locale = "en" | "es" | "ru";
@@ -30,6 +31,7 @@ function getLocaleName(locale: Locale) {
 
 export default function LocaleSelect({ selected }: { selected: string }) {
   const pathname = usePathname();
+  const router = useRouter();
   const t = useTranslations("Navigation");
 
   function changeLanguage(locale: Locale) {
@@ -41,7 +43,7 @@ export default function LocaleSelect({ selected }: { selected: string }) {
     // unprefixed default locale. Otherwise an existing ES/RU preference can
     // immediately redirect `/projects` back to the previous language.
     document.cookie = `NEXT_LOCALE=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-    window.location.assign(`${destination}${suffix}`);
+    router.replace(`${destination}${suffix}`);
   }
 
   return (

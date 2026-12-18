@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   eq: vi.fn((left: unknown, right: unknown) => ({ left, right, op: "eq" })),
   and: vi.fn((...conditions: unknown[]) => ({ conditions, op: "and" })),
   gt: vi.fn((left: unknown, right: unknown) => ({ left, right, op: "gt" })),
+  desc: vi.fn((column: unknown) => ({ column, op: "desc" })),
   count: vi.fn(() => "count-expression"),
 }));
 
@@ -28,12 +29,15 @@ vi.mock("@/db/schema", () => ({
   chatMessages: {
     sessionId: "chatMessages.sessionId",
     role: "chatMessages.role",
+    content: "chatMessages.content",
+    createdAt: "chatMessages.createdAt",
   },
 }));
 vi.mock("drizzle-orm", () => ({
   eq: mocks.eq,
   and: mocks.and,
   gt: mocks.gt,
+  desc: mocks.desc,
   count: mocks.count,
 }));
 
@@ -41,8 +45,10 @@ import {
   createUser,
   createVerificationToken,
   getAuthenticatedUser,
+  getChatHistory,
   getMessageCount,
   isSiteOwner,
+  normalizeEmail,
   setAuthCookie,
   verifyToken,
 } from "../lib/auth";
@@ -113,7 +119,7 @@ describe("authentication helpers", () => {
     expect(error).toHaveBeenCalled();
   });
 
-  it("returns the authenticated database user", async () => {
+  it("returns the authenticated database user and rejects blocked users", async () => {
     mocks.cookies.mockResolvedValueOnce({
       get: vi.fn(() => ({ value: "user-1" })),
     });
@@ -124,6 +130,26 @@ describe("authentication helpers", () => {
       email: "reader@example.com",
       isAuthenticated: true,
     });
+
+    mocks.cookies.mockResolvedValueOnce({
+      get: vi.fn(() => ({ value: "blocked-user" })),
+    });
+    selectWithLimit([
+      { id: "blocked-user", email: "blocked@example.com", blocked: true },
+    ]);
+
+    await expect(getAuthenticatedUser()).resolves.toEqual({
+      isAuthenticated: false,
+    });
+  });
+
+  it("normalizes email addresses before storage and lookup", async () => {
+    expect(normalizeEmail("  Reader@Example.COM ")).toBe("reader@example.com");
+    selectWithLimit([{ id: "existing-user" }]);
+    await expect(createUser("  Reader@Example.COM ")).resolves.toBe(
+      "existing-user",
+    );
+    expect(mocks.eq).toHaveBeenCalledWith("users.email", "reader@example.com");
   });
 
   it("reuses an existing user or creates a verified one", async () => {
@@ -142,6 +168,17 @@ describe("authentication helpers", () => {
       email: "new@example.com",
       emailVerified: expect.any(Date),
     });
+  });
+
+  it("recovers the existing user when a concurrent insert wins the race", async () => {
+    selectWithLimit([]);
+    const values = vi.fn(() => ({
+      returning: vi.fn(() => Promise.resolve([])),
+    }));
+    mocks.db.insert.mockReturnValueOnce({ values });
+    selectWithLimit([{ id: "race-winner" }]);
+
+    await expect(createUser("Reader@Example.com")).resolves.toBe("race-winner");
   });
 
   it("hides database details when user creation fails", async () => {
@@ -239,6 +276,57 @@ describe("authentication helpers", () => {
     await expect(setAuthCookie("user-1")).rejects.toThrow(
       "Failed to set authentication cookie",
     );
+  });
+
+  it("loads bounded, chronological server-side chat history", async () => {
+    const limit = vi.fn(() =>
+      Promise.resolve([
+        { role: "assistant", content: "Newest answer" },
+        { role: "system", content: "Summary" },
+        { role: "tool", content: "ignored" },
+        { role: "user", content: "" },
+        { role: "user", content: "Earliest question" },
+      ]),
+    );
+    const orderBy = vi.fn(() => ({ limit }));
+    const where = vi.fn(() => ({ orderBy }));
+    const from = vi.fn(() => ({ where }));
+    mocks.db.select.mockReturnValueOnce({ from });
+
+    await expect(getChatHistory("session-1", 100)).resolves.toEqual([
+      { role: "user", content: "Earliest question" },
+      { role: "system", content: "Summary" },
+      { role: "assistant", content: "Newest answer" },
+    ]);
+    expect(limit).toHaveBeenCalledWith(20);
+    expect(mocks.desc).toHaveBeenCalledWith("chatMessages.createdAt");
+
+    const oversizedRows = [
+      { role: "assistant", content: "a".repeat(5000) },
+      { role: "assistant", content: "b".repeat(4000) },
+      { role: "assistant", content: "c".repeat(4000) },
+      { role: "assistant", content: "d".repeat(4000) },
+      { role: "assistant", content: "e".repeat(4000) },
+      { role: "assistant", content: "f".repeat(4000) },
+    ];
+    mocks.db.select.mockReturnValueOnce({
+      from: vi.fn(() => ({
+        where: vi.fn(() => ({
+          orderBy: vi.fn(() => ({
+            limit: vi.fn(() => Promise.resolve(oversizedRows)),
+          })),
+        })),
+      })),
+    });
+    const truncated = await getChatHistory("session-truncated");
+    expect(truncated).toHaveLength(4);
+    expect(truncated[0]?.content).toHaveLength(4000);
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.db.select.mockImplementationOnce(() => {
+      throw new Error("read failed");
+    });
+    await expect(getChatHistory("session-2")).resolves.toEqual([]);
   });
 
   it("counts user messages and fails closed when persistence is unavailable", async () => {

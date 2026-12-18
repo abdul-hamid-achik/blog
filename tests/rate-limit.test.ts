@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
     policy: { count: number; duration: string };
     limit: ReturnType<typeof vi.fn>;
   }>,
-  kv: {
+  redis: {
     get: vi.fn(),
     incr: vi.fn(),
     expire: vi.fn(),
@@ -39,12 +39,31 @@ vi.mock("@upstash/ratelimit", () => {
 
   return { Ratelimit: RatelimitMock };
 });
-vi.mock("@vercel/kv", () => ({ kv: mocks.kv }));
+vi.mock("@/env.mjs", () => ({
+  env: {
+    KV_REST_API_URL: "https://redis.example",
+    KV_REST_API_TOKEN: "redis-token",
+  },
+}));
+vi.mock("@upstash/redis", () => ({
+  Redis: class RedisMock {
+    get = mocks.redis.get;
+    incr = mocks.redis.incr;
+    expire = mocks.redis.expire;
+    set = mocks.redis.set;
+    del = mocks.redis.del;
+  },
+}));
 
 import {
+  checkAnonymousMessageRateLimit,
+  checkAnswerRateLimit,
   checkContactRateLimit,
   checkIpRateLimit,
+  checkMagicLinkIpRateLimit,
+  checkMagicLinkRateLimit,
   checkRateLimit,
+  checkSearchRateLimit,
   isIpBlocked,
   isUserBlocked,
   recordAbuseStrike,
@@ -78,6 +97,11 @@ describe("rate limiting and abuse escalation", () => {
       ["ratelimit:stream", { count: 30, duration: "1 m" }],
       ["ratelimit:chat-ip", { count: 40, duration: "1 m" }],
       ["ratelimit:contact", { count: 3, duration: "24 h" }],
+      ["ratelimit:anonymous-messages", { count: 5, duration: "24 h" }],
+      ["ratelimit:magic-link-email", { count: 3, duration: "1 h" }],
+      ["ratelimit:magic-link-ip", { count: 10, duration: "1 h" }],
+      ["ratelimit:answer", { count: 10, duration: "1 m" }],
+      ["ratelimit:search", { count: 30, duration: "1 m" }],
     ]);
   });
 
@@ -140,8 +164,61 @@ describe("rate limiting and abuse escalation", () => {
     expect(limiter("ratelimit:contact")).toHaveBeenCalledWith("verified-user");
   });
 
+  it("applies the dedicated anonymous, magic-link, answer, and search budgets", async () => {
+    limiter("ratelimit:anonymous-messages").mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+    });
+    limiter("ratelimit:magic-link-email").mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+    });
+    limiter("ratelimit:magic-link-ip").mockResolvedValueOnce({
+      success: true,
+      remaining: 9,
+    });
+    limiter("ratelimit:answer").mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+    });
+    limiter("ratelimit:search").mockResolvedValueOnce({
+      success: true,
+      remaining: 29,
+    });
+
+    await expect(checkAnonymousMessageRateLimit("10.0.0.1")).resolves.toEqual({
+      allowed: false,
+      remaining: 0,
+    });
+    await expect(checkMagicLinkRateLimit("email-hash")).resolves.toEqual({
+      allowed: false,
+      remaining: 0,
+    });
+    await expect(checkMagicLinkIpRateLimit("10.0.0.1")).resolves.toEqual({
+      allowed: true,
+      remaining: 9,
+    });
+    await expect(checkAnswerRateLimit("10.0.0.1")).resolves.toEqual({
+      allowed: false,
+      remaining: 0,
+    });
+    await expect(checkSearchRateLimit("10.0.0.1")).resolves.toEqual({
+      allowed: true,
+      remaining: 29,
+    });
+    expect(limiter("ratelimit:anonymous-messages")).toHaveBeenCalledWith(
+      "10.0.0.1",
+    );
+    expect(limiter("ratelimit:magic-link-email")).toHaveBeenCalledWith(
+      "email-hash",
+    );
+    expect(limiter("ratelimit:magic-link-ip")).toHaveBeenCalledWith("10.0.0.1");
+    expect(limiter("ratelimit:answer")).toHaveBeenCalledWith("10.0.0.1");
+    expect(limiter("ratelimit:search")).toHaveBeenCalledWith("10.0.0.1");
+  });
+
   it("checks user and IP block keys", async () => {
-    mocks.kv.get
+    mocks.redis.get
       .mockResolvedValueOnce("1")
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce("1")
@@ -151,35 +228,38 @@ describe("rate limiting and abuse escalation", () => {
     await expect(isUserBlocked("user-2")).resolves.toBe(false);
     await expect(isIpBlocked("10.0.0.1")).resolves.toBe(true);
     await expect(isIpBlocked("10.0.0.2")).resolves.toBe(false);
-    expect(mocks.kv.get).toHaveBeenNthCalledWith(1, "blocked:user-1");
-    expect(mocks.kv.get).toHaveBeenNthCalledWith(3, "blocked:ip:10.0.0.1");
+    expect(mocks.redis.get).toHaveBeenNthCalledWith(1, "blocked:user-1");
+    expect(mocks.redis.get).toHaveBeenNthCalledWith(3, "blocked:ip:10.0.0.1");
   });
 
   it("sets the strike-window TTL only for the first violation", async () => {
-    mocks.kv.incr.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+    mocks.redis.incr.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
 
     await expect(recordAbuseStrike("10.0.0.1")).resolves.toBe(false);
     await expect(recordAbuseStrike("10.0.0.1")).resolves.toBe(false);
-    expect(mocks.kv.expire).toHaveBeenCalledTimes(1);
-    expect(mocks.kv.expire).toHaveBeenCalledWith("abuse:strikes:10.0.0.1", 600);
-    expect(mocks.kv.set).not.toHaveBeenCalled();
+    expect(mocks.redis.expire).toHaveBeenCalledTimes(1);
+    expect(mocks.redis.expire).toHaveBeenCalledWith(
+      "abuse:strikes:10.0.0.1",
+      600,
+    );
+    expect(mocks.redis.set).not.toHaveBeenCalled();
   });
 
   it("temporarily blocks and resets an IP at the abuse threshold", async () => {
     const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mocks.kv.incr.mockResolvedValueOnce(5);
+    mocks.redis.incr.mockResolvedValueOnce(5);
 
     await expect(recordAbuseStrike("10.0.0.9")).resolves.toBe(true);
-    expect(mocks.kv.set).toHaveBeenCalledWith("blocked:ip:10.0.0.9", "1", {
+    expect(mocks.redis.set).toHaveBeenCalledWith("blocked:ip:10.0.0.9", "1", {
       ex: 3600,
     });
-    expect(mocks.kv.del).toHaveBeenCalledWith("abuse:strikes:10.0.0.9");
+    expect(mocks.redis.del).toHaveBeenCalledWith("abuse:strikes:10.0.0.9");
     expect(warning).toHaveBeenCalled();
   });
 
   it("fails safely when abuse persistence is unavailable", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.kv.incr.mockRejectedValueOnce(new Error("KV unavailable"));
+    mocks.redis.incr.mockRejectedValueOnce(new Error("KV unavailable"));
 
     await expect(recordAbuseStrike("10.0.0.8")).resolves.toBe(false);
     expect(error).toHaveBeenCalledWith(

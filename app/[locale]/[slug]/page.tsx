@@ -1,7 +1,7 @@
 import { Mdx } from "@/components/mdx-components";
 import { getPage } from "@/lib/data";
 import { getLocalizedUrl, getOgImageUrl } from "@/lib/site-url";
-import { getBaseURL } from "@/lib/utils";
+import { getBaseURL, safeDecodeURIComponent } from "@/lib/utils";
 import { locales } from "@/navigation";
 import { allPages } from "content-collections";
 import { Metadata } from "next";
@@ -19,7 +19,7 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug, locale } = await params;
-  const page = getPage({ slug: decodeURIComponent(slug), locale });
+  const page = getPage({ slug: safeDecodeURIComponent(slug), locale });
 
   if (!page) {
     return {};
@@ -80,7 +80,7 @@ export default async function PagePage({ params }: PageProps) {
   setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "Archive" });
-  const page = getPage({ slug: decodeURIComponent(slug), locale });
+  const page = getPage({ slug: safeDecodeURIComponent(slug), locale });
 
   if (!page) {
     notFound();

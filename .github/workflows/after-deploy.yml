@@ -3,19 +3,23 @@ on:
 
 name: Publish GraphQL Schema
 
+permissions:
+  contents: read
+
 jobs:
   publish-subgraph:
-    if: github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success'
+    if: github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && (github.event.deployment_status.environment == 'Production' || github.event.deployment_status.environment == 'production')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       APOLLO_KEY: ${{ secrets.APOLLO_KEY }}
       APOLLO_VCS_COMMIT: ${{ github.sha }}
       BASE_URL: ${{ github.event.deployment_status.target_url }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Install Rover
         run: |
-          curl -sSL https://rover.apollo.dev/nix/v0.18.1 | sh
+          curl -sSL https://rover.apollo.dev/nix/v1.1.0 | sh
           echo "$HOME/.rover/bin" >> $GITHUB_PATH
       - name: Running Rover introspect and publish
         run: |

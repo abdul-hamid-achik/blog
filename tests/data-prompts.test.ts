@@ -84,6 +84,24 @@ describe("content access", () => {
     expect(selected[0]._id).toBe(spanishPages[0]._id);
     expect(getContent(["missing-id"])).toEqual([]);
     expect(getContent().length).toBeGreaterThan(spanishPages.length);
+    expect(getContent([], ContentType.PROMPT)).toEqual([]);
+    expect(
+      getContent().some((document) => document.type === ContentType.PROMPT),
+    ).toBe(false);
+  });
+
+  it("matches post slugs exactly and rejects partial matches", () => {
+    const sample = getPosts({ locale: Locale.EN })?.[0];
+    expect(sample).toBeDefined();
+    if (!sample) throw new Error("Expected a sample post");
+
+    expect(
+      getPost({ slug: `/${sample.slugAsParams}`, locale: Locale.EN }),
+    ).toEqual(sample);
+    expect(
+      getPost({ slug: sample.slugAsParams.slice(0, 4), locale: Locale.EN }),
+    ).toBeNull();
+    expect(getPost({ locale: Locale.EN })).toBeNull();
   });
 });
 

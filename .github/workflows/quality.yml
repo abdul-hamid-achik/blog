@@ -23,14 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.11
+          bun-version: 1.4.4
       - run: bun install --frozen-lockfile
+      - run: bun audit
       - run: bun run check
       - run: bun run build
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: coverage-report
@@ -42,14 +46,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.11
+          bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - name: Install Cairntrace v1.37.0
+      - name: Install Cairntrace v3.3.2
         run: |
-          git clone --depth 1 --branch v1.37.0 https://github.com/abdul-hamid-achik/cairntrace.git "$RUNNER_TEMP/cairntrace"
+          git clone --depth 1 --branch v3.3.2 https://github.com/abdul-hamid-achik/cairntrace.git "$RUNNER_TEMP/cairntrace"
           bun install --cwd "$RUNNER_TEMP/cairntrace" --frozen-lockfile
           echo "$RUNNER_TEMP/cairntrace/bin" >> "$GITHUB_PATH"
       - name: Install agent-browser and Chromium
@@ -58,7 +65,7 @@ jobs:
       - run: bun run test:e2e
         env:
           CI: "1"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: cairntrace-report

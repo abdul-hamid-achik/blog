@@ -164,8 +164,10 @@ async function main() {
 }
 
 main()
-  .catch((error: unknown) => console.error(error))
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
   .finally(() => {
     console.log("🏁 Exiting...");
-    process.exit();
   });

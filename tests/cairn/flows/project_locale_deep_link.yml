@@ -42,7 +42,7 @@ steps:
       timeoutMs: 30000
   - wait: { selector: "#project-cortex[open]", timeoutMs: 10000 }
   - click: { by: role, role: combobox, name: "Cambiar idioma" }
-  - click: { by: role, role: option, name: "EN · English" }
+  - click: { by: role, role: option, name: "EN · English", visible: false }
   - wait: { selector: 'html[lang="en"]', timeoutMs: 10000 }
   - wait: { selector: "#project-cortex[open]", timeoutMs: 10000 }
   - snapshot: { interactive: true, label: localized_project_deep_link }

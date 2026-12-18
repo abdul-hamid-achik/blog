@@ -26,7 +26,7 @@ The site combines two related archives:
 | Content       | Content Collections, MDX, Zod                                   |
 | Localization  | `next-intl` with EN, ES, and RU                                 |
 | Search        | Generated locale JSON indexes and a client-side command palette |
-| Data services | Drizzle ORM, Neon/Postgres, pgvector, Redis/KV integrations     |
+| Data services | Drizzle ORM, Neon/Postgres, pgvector, Upstash Redis             |
 | Delivery      | Vercel Analytics, Speed Insights, RSS, sitemap, and JSON-LD     |
 
 ## Quick start
@@ -35,8 +35,8 @@ The site combines two related archives:
 
 - [Bun](https://bun.sh/) for dependency management and project scripts.
 - Node.js 24 LTS (the version pinned by `.node-version` and `.tool-versions`).
-- [Cairntrace](https://github.com/abdul-hamid-achik/cairntrace) v1.37.0 and
-  [agent-browser](https://agent-browser.dev/) 0.31.1 for the UI suite.
+- [Cairntrace](https://github.com/abdul-hamid-achik/cairntrace) v3.3.2 and
+  [agent-browser](https://agent-browser.dev/) 0.45.1 for the UI suite.
 - Credentials for the external services enabled by `env.mjs`.
 
 Clone the repository and install its dependencies:
@@ -49,18 +49,17 @@ bun install
 
 Create `.env.local`. The environment schema in `env.mjs` is the source of truth; it currently validates these groups:
 
-| Purpose                   | Variables                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| Public application URL    | `NEXT_PUBLIC_APP_URL`                                                                      |
-| Database                  | `DATABASE_URL`, `POSTGRES_HOST`, `POSTGRES_DATABASE`, `POSTGRES_USER`, `POSTGRES_PASSWORD` |
-| KV and rate-limit storage | `KV_URL`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `KV_REST_API_READ_ONLY_TOKEN`            |
-| Last.fm data              | `LASTFM_API_KEY`, `LASTFM_API_SECRET`, `LASTFM_USERNAME`                                   |
-| Email                     | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` (required for inbound forwarding)                |
-| Owner-aware concierge     | `SITE_OWNER_EMAIL`, `SITE_INBOUND_EMAIL` (both optional; defaults are documented in code)  |
-| Graph metadata            | `APOLLO_KEY`, `APOLLO_GRAPH_REF`                                                           |
-| AI Gateway concierge      | `VERCEL_OIDC_TOKEN` or `AI_GATEWAY_API_KEY`                                                |
-| OpenAI embeddings         | `OPENAI_API_KEY` (`OPEN_AI_API_KEY` remains a legacy fallback)                             |
-| Optional integrations     | `EDGE_CONFIG`                                                                              |
+| Purpose                   | Variables                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| Public application URL    | `NEXT_PUBLIC_APP_URL`                                                                     |
+| Database                  | `DATABASE_URL`                                                                            |
+| KV and rate-limit storage | `KV_REST_API_URL`, `KV_REST_API_TOKEN` (Upstash Redis; used for rate limits and caching)  |
+| Last.fm data              | `LASTFM_API_KEY`, `LASTFM_API_SECRET`, `LASTFM_USERNAME`                                  |
+| Email                     | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` (required for inbound forwarding)               |
+| Owner-aware concierge     | `SITE_OWNER_EMAIL`, `SITE_INBOUND_EMAIL` (both optional; defaults are documented in code) |
+| Graph metadata            | `APOLLO_KEY`, `APOLLO_GRAPH_REF`                                                          |
+| AI Gateway concierge      | `VERCEL_OIDC_TOKEN` or `AI_GATEWAY_API_KEY`                                               |
+| OpenAI embeddings         | `OPENAI_API_KEY` (`OPEN_AI_API_KEY` remains a legacy fallback)                            |
 
 Vercel deployments use the automatically provisioned OIDC token, so an
 additional Gateway key is normally unnecessary. To use an API key instead,

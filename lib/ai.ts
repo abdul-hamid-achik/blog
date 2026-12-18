@@ -68,6 +68,7 @@ async function generateEmbedding(text: string) {
 
 // Vector similarity search using pgvector
 const SIMILARITY_THRESHOLD = 0.3;
+const MAX_RESULTS = 10;
 
 export async function searchSimilarContent(
   query: string,
@@ -75,6 +76,7 @@ export async function searchSimilarContent(
   limit: number = 5,
 ) {
   try {
+    const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), MAX_RESULTS);
     // Generate embedding for the query
     const queryEmbedding = await generateEmbedding(query);
     const queryVector = JSON.stringify(queryEmbedding);
@@ -91,7 +93,7 @@ export async function searchSimilarContent(
         WHERE metadata ->> 'locale' = ${locale}
           AND 1 - (embedding <=> ${queryVector}::vector) >= ${SIMILARITY_THRESHOLD}
         ORDER BY embedding <=> ${queryVector}::vector
-        LIMIT ${limit}
+        LIMIT ${safeLimit}
       `,
     );
 

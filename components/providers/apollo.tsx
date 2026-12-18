@@ -1,8 +1,9 @@
 "use client";
 
 import { createApolloClient } from "@/lib/apollo";
-import { ApolloProvider } from "@apollo/client";
-import { useMemo, type ReactNode } from "react";
+import { ApolloProvider } from "@apollo/client/react";
+import type { ApolloClient } from "@apollo/client";
+import { useEffect, useState, type ReactNode } from "react";
 
 interface NextApolloProviderProps {
   children: ReactNode;
@@ -13,7 +14,26 @@ export default function NextApolloProvider({
   children,
   locale,
 }: NextApolloProviderProps) {
-  const client = useMemo(() => createApolloClient(locale), [locale]);
+  const [clientState, setClientState] = useState<{
+    locale: string;
+    client: ApolloClient;
+  }>(() => ({
+    locale,
+    client: createApolloClient(locale),
+  }));
 
-  return <ApolloProvider client={client}>{children}</ApolloProvider>;
+  if (clientState.locale !== locale) {
+    setClientState({ locale, client: createApolloClient(locale) });
+  }
+
+  useEffect(() => {
+    const activeClient = clientState.client;
+    return () => {
+      void activeClient.stop();
+    };
+  }, [clientState.client]);
+
+  return (
+    <ApolloProvider client={clientState.client}>{children}</ApolloProvider>
+  );
 }

@@ -31,9 +31,16 @@ import type { Context } from "./context";
 import type { ModelMessage } from "ai";
 import { generateText, isStepCount, tool } from "ai";
 import { z } from "zod";
-import { isProduction } from "@/lib/utils";
+import { isProduction, isSafeInternalPath } from "@/lib/utils";
 import {
+  checkAnonymousMessageRateLimit,
+  checkAnswerRateLimit,
+  checkIpRateLimit,
+  checkMagicLinkIpRateLimit,
+  checkMagicLinkRateLimit,
   checkRateLimit,
+  checkSearchRateLimit,
+  isIpBlocked,
   isUserBlocked,
   recordAbuseStrike,
 } from "@/lib/rate-limit";
@@ -42,8 +49,10 @@ import { chatMessages, chatSessions } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import {
   createVerificationToken,
+  getChatHistory,
   getMessageCount,
   isSiteOwner,
+  normalizeEmail,
 } from "@/lib/auth";
 import { FREE_MESSAGE_LIMIT } from "@/lib/constants";
 import { sendMagicLinkEmail } from "@/lib/email";
@@ -318,6 +327,38 @@ function getClientIp(context: Context): string {
   );
 }
 
+async function enforceGraphqlIpAccess(
+  context: Context,
+  copy: ConciergeCopy,
+): Promise<string> {
+  const clientIp = getClientIp(context);
+
+  if (await isIpBlocked(clientIp)) {
+    throw new Error(copy.auth.accessDenied);
+  }
+
+  const rateLimit = await checkIpRateLimit(clientIp);
+  if (!rateLimit.allowed) {
+    throw new Error(copy.auth.rateLimited);
+  }
+
+  return clientIp;
+}
+
+function getSearchResultPaths(results: Array<{ metadata: unknown }>): string[] {
+  const paths = results.flatMap(({ metadata }) => {
+    if (!metadata || typeof metadata !== "object") return [];
+
+    const meta = (metadata as { _meta?: unknown })._meta;
+    if (!meta || typeof meta !== "object") return [];
+
+    const path = (meta as { path?: unknown }).path;
+    return typeof path === "string" && path ? [path] : [];
+  });
+
+  return [...new Set(paths)];
+}
+
 function staticChatOutput(message: string) {
   return {
     message,
@@ -375,6 +416,9 @@ const createTools = (locale: Locale) => ({
       query: z.string().describe("The search query to find relevant content"),
       limit: z
         .number()
+        .int()
+        .min(1)
+        .max(10)
         .optional()
         .default(5)
         .describe("Maximum number of results to return"),
@@ -464,6 +508,9 @@ const createTools = (locale: Locale) => ({
     inputSchema: z.object({
       limit: z
         .number()
+        .int()
+        .min(1)
+        .max(10)
         .optional()
         .default(5)
         .describe("Number of posts to return"),
@@ -486,6 +533,9 @@ const createTools = (locale: Locale) => ({
     inputSchema: z.object({
       limit: z
         .number()
+        .int()
+        .min(1)
+        .max(10)
         .optional()
         .default(5)
         .describe("Number of paintings to return"),
@@ -855,6 +905,12 @@ function categorizeReadingTime(posts: PostsWithId) {
   });
 }
 
+const internalPathSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(isSafeInternalPath, { message: "Invalid current page URL" });
+
 // Input validation schema for GraphQL chat mutation (mirrors streaming endpoint)
 const chatInputSchema = z.object({
   message: z.string().min(1).max(2000),
@@ -868,7 +924,17 @@ const chatInputSchema = z.object({
     )
     .max(50)
     .default([]),
-  currentPageUrl: z.string().max(500).optional(),
+  currentPageUrl: internalPathSchema.optional(),
+});
+
+const searchQuerySchema = z.object({
+  query: z.string().trim().min(1).max(500),
+  k: z.number().int().min(1).max(10).default(5),
+});
+
+const answerQuerySchema = z.object({
+  question: z.string().trim().min(1).max(2000),
+  k: z.number().int().min(1).max(10).default(5),
 });
 
 const resolvers: Resolvers = {
@@ -882,15 +948,11 @@ const resolvers: Resolvers = {
             validated.error.issues.map((i) => i.message).join(", "),
         );
       }
-      const {
-        message,
-        sessionId,
-        history = [],
-        currentPageUrl,
-      } = validated.data;
+      const { message, sessionId, currentPageUrl } = validated.data;
       const userLocale = resolveLocale(context.locale);
       const copy = CONCIERGE_COPY[userLocale];
       const user = context.user;
+      const clientIp = await enforceGraphqlIpAccess(context, copy);
       const moderation = moderateInput(message);
 
       if (moderation.result === ModerationResult.SUPPORT) {
@@ -898,7 +960,7 @@ const resolvers: Resolvers = {
       }
 
       if (moderation.result === ModerationResult.BLOCK) {
-        await recordAbuseStrike(getClientIp(context));
+        await recordAbuseStrike(clientIp);
         return staticChatOutput(getModerationBlockMessage(userLocale));
       }
 
@@ -923,15 +985,25 @@ const resolvers: Resolvers = {
 
         if (messageCount >= FREE_MESSAGE_LIMIT) {
           // Check if this is an email submission
+          const email = normalizeEmail(message);
           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (emailRegex.test(message.trim())) {
+          if (emailRegex.test(email)) {
+            const [emailRateLimit, ipRateLimit] = await Promise.all([
+              checkMagicLinkRateLimit(hashEmail(email)),
+              checkMagicLinkIpRateLimit(clientIp),
+            ]);
+
+            if (!emailRateLimit.allowed || !ipRateLimit.allowed) {
+              return staticChatOutput(copy.auth.tooManyLinks);
+            }
+
             // User provided email, send magic link
             try {
-              const token = await createVerificationToken(message.trim());
-              await sendMagicLinkEmail(message.trim(), token, userLocale);
+              const token = await createVerificationToken(email);
+              await sendMagicLinkEmail(email, token, userLocale);
 
               return {
-                message: copy.auth.magicLinkSent(message.trim()),
+                message: copy.auth.magicLinkSent(email),
                 usage: {
                   promptTokens: 0,
                   completionTokens: 0,
@@ -962,7 +1034,15 @@ const resolvers: Resolvers = {
           }
         }
 
-        // User has messages remaining, use temporary ID for rate limiting
+        // User has messages remaining, check the IP-bound anonymous budget
+        // before consuming model tokens.
+        const anonymousRateLimit =
+          await checkAnonymousMessageRateLimit(clientIp);
+        if (!anonymousRateLimit.allowed) {
+          return staticChatOutput(copy.auth.emailRequired(FREE_MESSAGE_LIMIT));
+        }
+
+        // Use temporary ID for per-session rate limiting
         const tempUserId = `session-${sessionId}`;
 
         // Check if user is blocked
@@ -1041,9 +1121,11 @@ This is critical for providing relevant context about what they're actually view
         }
       }
 
-      // Build conversation history
+      // Build conversation history from server-stored turns only. Client
+      // history is untrusted and never passed to the model.
+      const storedHistory = await getChatHistory(sessionId);
       const messages: ModelMessage[] = [
-        ...history.map(({ role, content }) => ({ role, content })),
+        ...storedHistory.map(({ role, content }) => ({ role, content })),
         { role: "user", content: message },
       ];
 
@@ -1136,7 +1218,7 @@ This is critical for providing relevant context about what they're actually view
         );
 
         // Summarize if history > 10 messages
-        if (history.length > 10) {
+        if (storedHistory.length > 10) {
           await summarizeConversation(sessionId, userLocale);
         }
 
@@ -1155,25 +1237,37 @@ This is critical for providing relevant context about what they're actually view
     },
 
     async requestMagicLink(root, { email }, context: Context) {
-      const copy = CONCIERGE_COPY[resolveLocale(context.locale)];
+      const userLocale = resolveLocale(context.locale);
+      const copy = CONCIERGE_COPY[userLocale];
 
       try {
-        // Validate email format
+        const clientIp = getClientIp(context);
+        if (await isIpBlocked(clientIp)) {
+          return { success: false, message: copy.auth.accessDenied };
+        }
+
+        const ipRateLimit = await checkIpRateLimit(clientIp);
+        if (!ipRateLimit.allowed) {
+          return { success: false, message: copy.auth.tooManyLinks };
+        }
+
+        // Validate and normalize email format
+        const normalizedEmail = normalizeEmail(email);
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
+        if (!emailRegex.test(normalizedEmail)) {
           return {
             success: false,
             message: copy.auth.invalidEmail,
           };
         }
 
-        // Rate limit magic link requests by email to prevent email bombing
-        // Hash the email to prevent PII leakage in rate limit datastore/logs
-        const rateLimitResult = await checkRateLimit(
-          `magic-link:${hashEmail(email)}`,
-          "chat",
-        );
-        if (!rateLimitResult.allowed) {
+        // Rate limit magic links per address and per IP to prevent email
+        // bombing and token flooding. Hash the email to prevent PII leakage.
+        const [emailRateLimit, magicLinkIpRateLimit] = await Promise.all([
+          checkMagicLinkRateLimit(hashEmail(normalizedEmail)),
+          checkMagicLinkIpRateLimit(clientIp),
+        ]);
+        if (!emailRateLimit.allowed || !magicLinkIpRateLimit.allowed) {
           return {
             success: false,
             message: copy.auth.tooManyLinks,
@@ -1181,10 +1275,10 @@ This is critical for providing relevant context about what they're actually view
         }
 
         // Create verification token
-        const token = await createVerificationToken(email);
+        const token = await createVerificationToken(normalizedEmail);
 
         // Send magic link email
-        await sendMagicLinkEmail(email, token, context.locale);
+        await sendMagicLinkEmail(normalizedEmail, token, userLocale);
 
         return {
           success: true,
@@ -1257,28 +1351,71 @@ This is critical for providing relevant context about what they're actually view
       );
     },
 
-    async search(root, { query, k = 5, locale }, context: Context) {
+    async search(root, { query, k, locale }, context: Context) {
       const searchLocale = resolveLocale(locale || context.locale);
-      const foundContent = await searchSimilarContent(query, searchLocale, k!);
-      const ids = [
-        ...new Set(foundContent.map((result) => result.id)),
-      ] as string[];
+      const copy = CONCIERGE_COPY[searchLocale];
+      const parsed = searchQuerySchema.safeParse({
+        query,
+        k: k ?? undefined,
+      });
+      if (!parsed.success) {
+        throw new Error("Invalid search input");
+      }
+
+      const clientIp = await enforceGraphqlIpAccess(context, copy);
+      const searchRateLimit = await checkSearchRateLimit(clientIp);
+      if (!searchRateLimit.allowed) {
+        throw new Error(copy.auth.rateLimited);
+      }
+
+      const foundContent = await searchSimilarContent(
+        parsed.data.query,
+        searchLocale,
+        parsed.data.k,
+      );
+      const ids = getSearchResultPaths(foundContent);
       const results = getContent(ids, undefined, searchLocale);
-      const count = results.length;
       return {
         results,
-        count,
+        count: results.length,
       };
     },
 
-    async answer(root, { question, k = 5 }, context: Context) {
+    async answer(root, { question, k }, context: Context) {
       const userLocale = resolveLocale(context.locale);
       const copy = CONCIERGE_COPY[userLocale];
-      const moderation = moderateInput(question);
+      const parsed = answerQuerySchema.safeParse({
+        question,
+        k: k ?? undefined,
+      });
+      if (!parsed.success) {
+        throw new Error("Invalid answer input");
+      }
+
+      const safeQuestion = parsed.data.question;
+      const resultLimit = parsed.data.k;
+      const clientIp = await enforceGraphqlIpAccess(context, copy);
+      const answerRateLimit = await checkAnswerRateLimit(clientIp);
+      if (!answerRateLimit.allowed) {
+        throw new Error(copy.auth.rateLimited);
+      }
+
+      if (context.user.isAuthenticated) {
+        if (await isUserBlocked(context.user.id)) {
+          throw new Error(copy.auth.accessDenied);
+        }
+
+        const userRateLimit = await checkRateLimit(context.user.id);
+        if (!userRateLimit.allowed) {
+          throw new Error(copy.auth.rateLimited);
+        }
+      }
+
+      const moderation = moderateInput(safeQuestion);
 
       if (moderation.result === ModerationResult.SUPPORT) {
         return {
-          question,
+          question: safeQuestion,
           answer: getCrisisSupportMessage(userLocale),
           results: [],
           count: 0,
@@ -1286,9 +1423,9 @@ This is critical for providing relevant context about what they're actually view
       }
 
       if (moderation.result === ModerationResult.BLOCK) {
-        await recordAbuseStrike(getClientIp(context));
+        await recordAbuseStrike(clientIp);
         return {
-          question,
+          question: safeQuestion,
           answer: getModerationBlockMessage(userLocale),
           results: [],
           count: 0,
@@ -1319,7 +1456,7 @@ This is critical for providing relevant context about what they're actually view
             personalityPrompt,
             toolInstructions,
             getIdentityContext(userLocale, isSiteOwner(context.user)),
-            isCurrentProjectQuery(question)
+            isCurrentProjectQuery(safeQuestion)
               ? `AUTHORITATIVE CURRENT PROJECT CONTEXT:\n${formatCurrentProjectContext(userLocale)}\nUse this exact curated sequence when answering the current-work question.`
               : "",
             copy.fallback.answerInstruction,
@@ -1327,7 +1464,7 @@ This is critical for providing relevant context about what they're actually view
           ]
             .filter(Boolean)
             .join("\n\n"),
-          messages: [{ role: "user", content: question }],
+          messages: [{ role: "user", content: safeQuestion }],
           tools,
           stopWhen: isStepCount(3),
           providerOptions: getConciergeProviderOptions({
@@ -1342,17 +1479,15 @@ This is critical for providing relevant context about what they're actually view
 
         // Get relevant content for display
         const foundContent = await searchSimilarContent(
-          question,
+          safeQuestion,
           userLocale,
-          k!,
+          resultLimit,
         );
-        const ids = [
-          ...new Set(foundContent.map((result) => result.id)),
-        ] as string[];
+        const ids = getSearchResultPaths(foundContent);
         const results = getContent(ids, undefined, userLocale);
 
         return {
-          question,
+          question: safeQuestion,
           answer,
           results,
           count: results.length,

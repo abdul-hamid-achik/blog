@@ -75,13 +75,14 @@ export function Search({ locale }: { locale: string }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        aria-label={t("Search")}
+        aria-keyshortcuts="Meta+K Control+K"
         className="inline-flex h-9 items-center gap-2 border border-border bg-card px-3 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground active:scale-[0.98]"
       >
         <span>{t("Search")}</span>
-        <kbd className="hidden border-l border-border pl-2 text-[0.62rem] text-muted-foreground sm:inline">
-          ⌘ K
-        </kbd>
+        <kbd
+          aria-hidden="true"
+          className="hidden border-l border-border pl-2 text-[0.62rem] text-muted-foreground before:content-['⌘_K'] sm:inline"
+        />
       </button>
 
       <CommandDialog
@@ -102,10 +103,9 @@ export function Search({ locale }: { locale: string }) {
               : t("No results were found but dont worry its not your fault")}
           </CommandEmpty>
 
-          {(
-            Object.entries(groups) as [SearchDocumentKind, SearchDocument[]][]
-          ).map(([kind, items], groupIndex) =>
-            items.length > 0 ? (
+          {(Object.entries(groups) as [SearchDocumentKind, SearchDocument[]][])
+            .filter(([, items]) => items.length > 0)
+            .map(([kind, items], groupIndex) => (
               <div key={kind}>
                 {groupIndex > 0 && <CommandSeparator />}
                 <CommandGroup heading={dialog(`groups.${kind}`)}>
@@ -133,8 +133,7 @@ export function Search({ locale }: { locale: string }) {
                   ))}
                 </CommandGroup>
               </div>
-            ) : null,
-          )}
+            ))}
         </CommandList>
       </CommandDialog>
     </>

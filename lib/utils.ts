@@ -11,4 +11,23 @@ export function getBaseURL() {
     : "http://localhost:3000";
 }
 
+const SAFE_INTERNAL_PATH_PATTERN =
+  /^\/(?!\/)[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*$/;
+
+export function isSafeInternalPath(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= 500 &&
+    SAFE_INTERNAL_PATH_PATTERN.test(value)
+  );
+}
+
+export function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export const isProduction = process.env.NODE_ENV === "production";

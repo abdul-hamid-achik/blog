@@ -36,7 +36,8 @@ outcomes:
 
 steps:
   - open: { path: /, waitUntil: networkidle, timeoutMs: 30000 }
-  - click: { by: role, role: button, name: "Open the concierge" }
+  - click:
+      { by: role, role: button, name: "Open the concierge: Ask the archive" }
   - fill:
       by: label
       name: Message the concierge

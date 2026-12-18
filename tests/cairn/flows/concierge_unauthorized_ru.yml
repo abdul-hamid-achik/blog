@@ -46,7 +46,8 @@ outcomes:
 
 steps:
   - open: { path: /ru, waitUntil: networkidle, timeoutMs: 30000 }
-  - click: { by: role, role: button, name: "Открыть консьержа" }
+  - click:
+      { by: role, role: button, name: "Открыть консьержа: Спросить об архиве" }
   - fill:
       by: label
       name: Сообщение консьержу

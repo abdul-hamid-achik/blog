@@ -2,7 +2,7 @@ import { ArticleJsonLd } from "@/components/json-ld";
 import { Mdx } from "@/components/mdx-components";
 import { getPainting } from "@/lib/data";
 import { getLocalizedUrl, getOgImageUrl } from "@/lib/site-url";
-import { getBaseURL } from "@/lib/utils";
+import { getBaseURL, safeDecodeURIComponent } from "@/lib/utils";
 import { locales } from "@/navigation";
 import { allPaintings } from "content-collections";
 import { Metadata } from "next";
@@ -21,7 +21,7 @@ export async function generateMetadata({
 }: PaintingProps): Promise<Metadata> {
   const { slug, locale } = await params;
   const painting = getPainting({
-    slug: decodeURIComponent(slug),
+    slug: safeDecodeURIComponent(slug),
     locale,
   });
 
@@ -94,7 +94,7 @@ export default async function PostPage({ params }: PaintingProps) {
 
   const t = await getTranslations({ locale, namespace: "PaintingPage" });
   const painting = getPainting({
-    slug: decodeURIComponent(slug),
+    slug: safeDecodeURIComponent(slug),
     locale,
   });
 

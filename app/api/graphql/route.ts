@@ -9,12 +9,9 @@ import {
 } from "@apollo/server/plugin/landingPage/default";
 
 import { env } from "@/env.mjs";
-import { buildSubgraphSchema } from "@apollo/subgraph";
-import { GraphQLResolverMap } from "@apollo/subgraph/dist/schema-helper";
-import { KeyvAdapter } from "@apollo/utils.keyvadapter";
-import KeyvRedis from "@keyv/redis";
+import { buildSubgraphSchema, type GraphQLResolverMap } from "@apollo/subgraph";
+import { Redis } from "@upstash/redis";
 import status from "http-status";
-import Keyv from "keyv";
 import { NextRequest } from "next/server";
 import type { Context } from "./context";
 import resolvers from "./resolvers";
@@ -22,19 +19,41 @@ import typeDefs from "./typeDefs";
 import { isProduction } from "@/lib/utils";
 import { getAuthenticatedUser } from "@/lib/auth";
 
-const schema = buildSubgraphSchema({
-  typeDefs,
-  resolvers: resolvers as GraphQLResolverMap<unknown>,
-});
+const schema = buildSubgraphSchema([
+  { typeDefs, resolvers: resolvers as GraphQLResolverMap<unknown> },
+]);
 
 const MAX_BATCH_SIZE = 5;
 const shouldUseRedisCache = isProduction && process.env.VERCEL === "1";
 
-let cache: KeyvAdapter | undefined;
+class RedisApolloCache {
+  constructor(private readonly redis: Redis) {}
+
+  async get(key: string): Promise<string | undefined> {
+    const value = await this.redis.get<string>(key);
+    return value ?? undefined;
+  }
+
+  async set(
+    key: string,
+    value: string,
+    options?: { ttl?: number },
+  ): Promise<void> {
+    if (options?.ttl) {
+      await this.redis.set(key, value, { ex: options.ttl });
+      return;
+    }
+
+    await this.redis.set(key, value);
+  }
+
+  async delete(key: string): Promise<boolean> {
+    return (await this.redis.del(key)) > 0;
+  }
+}
+
+let cache: RedisApolloCache | undefined;
 let serverPromise: Promise<ApolloServer<Context>> | undefined;
-type ApolloKeyv = NonNullable<
-  ConstructorParameters<typeof KeyvAdapter<string>>[0]
->;
 
 function getCache() {
   if (!shouldUseRedisCache) {
@@ -45,15 +64,12 @@ function getCache() {
     // Delay the Redis connection until the route receives traffic, and only
     // enable it in the deployed runtime. Local `next start` should stay
     // functional even if the hosted Redis endpoint is unavailable.
-    const store = new KeyvRedis(
-      env.KV_URL.includes("vercel-storage")
-        ? env.KV_URL.replace("redis://", "rediss://")
-        : env.KV_URL,
+    cache = new RedisApolloCache(
+      new Redis({
+        url: env.KV_REST_API_URL,
+        token: env.KV_REST_API_TOKEN,
+      }),
     );
-    const keyv = new Keyv<string>({ store, namespace: "api" });
-    // The adapter and Redis store resolve different Keyv copies. They share
-    // the same runtime contract, so bridge the duplicate package types here.
-    cache = new KeyvAdapter<string>(keyv as unknown as ApolloKeyv);
   }
 
   return cache;
@@ -101,12 +117,45 @@ function getServer() {
   return serverPromise;
 }
 
-async function getRequestBody(request: NextRequest) {
-  const contentType = request.headers.get("content-type") ?? "";
+function batchLimitResponse(count: number) {
+  return Response.json(
+    {
+      errors: [
+        {
+          message: `Batch size limit exceeded. Received ${count} operations, maximum allowed is ${MAX_BATCH_SIZE}.`,
+        },
+      ],
+    },
+    { status: status.BAD_REQUEST },
+  );
+}
 
-  return contentType.startsWith("application/json")
-    ? await request.json()
-    : await request.text();
+async function getRequestBody(
+  request: NextRequest,
+): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
+  const contentType = request.headers.get("content-type") ?? "";
+  const mediaType = contentType.split(";")[0].trim().toLowerCase();
+  const rawBody = await request.text();
+
+  if (mediaType === "application/json" || mediaType.endsWith("+json")) {
+    if (!rawBody) {
+      return { ok: true, body: "" };
+    }
+
+    try {
+      return { ok: true, body: JSON.parse(rawBody) as unknown };
+    } catch {
+      return {
+        ok: false,
+        response: Response.json(
+          { errors: [{ message: "Invalid JSON request body" }] },
+          { status: status.BAD_REQUEST },
+        ),
+      };
+    }
+  }
+
+  return { ok: true, body: rawBody };
 }
 
 function getRequestHeaders(request: NextRequest) {
@@ -118,11 +167,23 @@ function getRequestHeaders(request: NextRequest) {
 }
 
 async function executeGraphQLRequest(request: NextRequest) {
+  const parsedBody = await getRequestBody(request);
+  if (!parsedBody.ok) {
+    return parsedBody.response;
+  }
+
+  if (
+    Array.isArray(parsedBody.body) &&
+    parsedBody.body.length > MAX_BATCH_SIZE
+  ) {
+    return batchLimitResponse(parsedBody.body.length);
+  }
+
   const server = await getServer();
   const httpGraphQLResponse = await server.executeHTTPGraphQLRequest({
     context: () => options.context(request),
     httpGraphQLRequest: {
-      body: await getRequestBody(request),
+      body: parsedBody.body,
       headers: getRequestHeaders(request),
       method: request.method || "POST",
       search: request.nextUrl.search,
@@ -173,46 +234,5 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const contentType = request.headers.get("content-type") ?? "";
-  const mediaType = contentType.split(";")[0].trim().toLowerCase();
-  const allowedMediaTypes = new Set([
-    "application/json",
-    "application/graphql+json",
-    "application/graphql-response+json",
-  ]);
-
-  if (!allowedMediaTypes.has(mediaType)) {
-    return await executeGraphQLRequest(request);
-  }
-
-  const clonedRequest = request.clone();
-  let requestBody: unknown;
-
-  try {
-    requestBody = await clonedRequest.json();
-  } catch (error) {
-    const requestId = request.headers.get("x-request-id") ?? "unknown";
-    const errorMessage = (
-      error instanceof Error ? error.message : "unknown error"
-    ).replace(/[\r\n]+/g, " "); // Prevent multi-line log injection.
-    console.warn(
-      `Failed to parse GraphQL request body for batch validation (${errorMessage}); forwarding to handler. requestId=${requestId}`,
-    );
-    return await executeGraphQLRequest(request);
-  }
-
-  if (Array.isArray(requestBody) && requestBody.length > MAX_BATCH_SIZE) {
-    return Response.json(
-      {
-        errors: [
-          {
-            message: `Batch size limit exceeded. Received ${requestBody.length} operations, maximum allowed is ${MAX_BATCH_SIZE}.`,
-          },
-        ],
-      },
-      { status: status.BAD_REQUEST },
-    );
-  }
-
   return await executeGraphQLRequest(request);
 }

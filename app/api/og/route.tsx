@@ -21,7 +21,7 @@ const copy = {
 type OgLocale = keyof typeof copy;
 
 function getLocale(value: string | null): OgLocale {
-  return value && value in copy ? (value as OgLocale) : "en";
+  return value && Object.hasOwn(copy, value) ? (value as OgLocale) : "en";
 }
 
 export function GET(request: Request) {

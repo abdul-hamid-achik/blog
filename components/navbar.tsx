@@ -23,7 +23,6 @@ const Navbar = () => {
         <Link
           href="/"
           className="group mr-auto inline-flex items-center gap-3 active:scale-[0.98]"
-          aria-label={navigation("homeLabel")}
         >
           <span className="grid h-9 w-9 place-items-center border border-foreground bg-foreground font-mono text-[0.7rem] font-semibold tracking-[-0.04em] text-background transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
             AH

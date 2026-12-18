@@ -56,7 +56,7 @@ function escapeHtml(value: string) {
 }
 
 function resolveContactLocale(locale: string): ContactLocale {
-  return locale in CONTACT_COPY ? (locale as ContactLocale) : "en";
+  return Object.hasOwn(CONTACT_COPY, locale) ? (locale as ContactLocale) : "en";
 }
 
 function sanitizeSubject(subject: string) {

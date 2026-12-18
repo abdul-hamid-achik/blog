@@ -262,14 +262,17 @@ export default async function Page({
 
         <div className="mt-12 grid grid-cols-2 gap-px border border-border bg-border xl:grid-cols-4">
           {deployedProjects.map((project, index) => (
-            <a
+            <div
               key={project.name}
-              href={project.website}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t("visitProject", { name: project.name })}
-              className="group flex min-h-32 flex-col bg-background p-3 transition-colors hover:bg-card focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-44 sm:p-5"
+              className="group relative flex min-h-32 flex-col bg-background p-3 transition-colors hover:bg-card focus-within:z-10 sm:min-h-44 sm:p-5"
             >
+              <a
+                href={project.website}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t("visitProject", { name: project.name })}
+                className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              />
               <div className="flex items-start justify-between gap-4">
                 <span className="font-mono text-[0.62rem] text-muted-foreground">
                   {String(index + 1).padStart(2, "0")}
@@ -290,7 +293,7 @@ export default async function Page({
               <span className="mt-auto break-all pt-4 font-mono text-[0.54rem] uppercase tracking-[0.08em] text-muted-foreground transition-colors group-hover:text-primary sm:pt-5 sm:text-[0.62rem] sm:tracking-[0.1em]">
                 {new URL(project.website).hostname.replace(/^www\./, "")}
               </span>
-            </a>
+            </div>
           ))}
         </div>
       </section>

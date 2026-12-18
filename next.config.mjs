@@ -5,9 +5,15 @@ import withNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = withNextIntlPlugin("./i18n.ts");
 
+const isDevelopment = process.env.NODE_ENV !== "production";
+const scriptSource = isDevelopment
+  ? "'self' 'unsafe-inline' 'unsafe-eval'"
+  : "'self' 'unsafe-inline'";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       {
@@ -22,7 +28,7 @@ const nextConfig = {
         protocol: "https",
         hostname: "**.abdulachik.dev",
       },
-      ...(process.env.NODE_ENV !== "production"
+      ...(isDevelopment
         ? [
             {
               protocol: "http",
@@ -43,10 +49,6 @@ const nextConfig = {
         value: "DENY",
       },
       {
-        key: "X-XSS-Protection",
-        value: "1; mode=block",
-      },
-      {
         key: "Referrer-Policy",
         value: "strict-origin-when-cross-origin",
       },
@@ -60,8 +62,7 @@ const nextConfig = {
       },
       {
         key: "Content-Security-Policy",
-        value:
-          "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://vercel.live https://va.vercel-scripts.com https://vitals.vercel-insights.com; frame-src https://embed.music.apple.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+        value: `default-src 'self'; script-src ${scriptSource} https://vercel.live https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://vercel.live https://va.vercel-scripts.com https://vitals.vercel-insights.com; frame-src https://embed.music.apple.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';`,
       },
     ];
 
@@ -70,7 +71,7 @@ const nextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
-      ...(process.env.NODE_ENV !== "production"
+      ...(isDevelopment
         ? [
             {
               source: "/api/graphql",

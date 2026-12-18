@@ -1,7 +1,7 @@
 "use client";
 
 import { ChatAuth } from "@/components/chat-auth";
-import { cn } from "@/lib/utils";
+import { cn, isSafeInternalPath } from "@/lib/utils";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -14,7 +14,6 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { UrlTransform } from "streamdown";
 
 const MessageResponse = dynamic(
   () =>
@@ -43,8 +42,11 @@ interface ChatMessagesProps {
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
-const safeUrlTransform: UrlTransform = (value) => {
-  if (value.startsWith("/") || value.startsWith("#")) return value;
+export function safeUrlTransform(value: string): string | null {
+  if (value.startsWith("#")) return value;
+  if (value.startsWith("/")) {
+    return isSafeInternalPath(value) ? value : null;
+  }
 
   try {
     const url = new URL(value);
@@ -52,39 +54,46 @@ const safeUrlTransform: UrlTransform = (value) => {
   } catch {
     return null;
   }
-};
+}
 
 type ContentPart =
   | { type: "text"; content: string }
   | { type: "link"; path: string; label: string };
 
-function parseMessageContent(
+export function parseMessageContent(
   content: string,
   fallbackLabel: string,
 ): ContentPart[] {
   const parts: ContentPart[] = [];
   const expression = /\[NAVIGATE:(\/[^\]]+)\]/g;
   let lastIndex = 0;
+  let pendingText = "";
   let match: RegExpExecArray | null;
 
   while ((match = expression.exec(content)) !== null) {
-    if (match.index > lastIndex) {
+    pendingText += content.slice(lastIndex, match.index);
+
+    if (isSafeInternalPath(match[1])) {
+      if (pendingText) {
+        parts.push({ type: "text", content: pendingText });
+        pendingText = "";
+      }
+
       parts.push({
-        type: "text",
-        content: content.slice(lastIndex, match.index),
+        type: "link",
+        path: match[1],
+        label: fallbackLabel,
       });
+    } else {
+      pendingText += match[0];
     }
 
-    parts.push({
-      type: "link",
-      path: match[1],
-      label: fallbackLabel,
-    });
     lastIndex = match.index + match[0].length;
   }
 
-  if (lastIndex < content.length) {
-    parts.push({ type: "text", content: content.slice(lastIndex) });
+  pendingText += content.slice(lastIndex);
+  if (pendingText) {
+    parts.push({ type: "text", content: pendingText });
   }
 
   return parts.length > 0 ? parts : [{ type: "text", content }];

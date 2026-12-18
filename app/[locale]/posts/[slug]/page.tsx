@@ -4,7 +4,7 @@ import RelatedPosts from "@/components/related-posts";
 import { hasInlineHero } from "@/lib/article-media";
 import { getPost } from "@/lib/data";
 import { getLocalizedUrl, getOgImageUrl } from "@/lib/site-url";
-import { getBaseURL } from "@/lib/utils";
+import { getBaseURL, safeDecodeURIComponent } from "@/lib/utils";
 import { Link, locales } from "@/navigation";
 import { allPosts } from "content-collections";
 import { DateTime } from "luxon";
@@ -24,7 +24,7 @@ export async function generateMetadata({
   params,
 }: PostProps): Promise<Metadata> {
   const { slug, locale } = await params;
-  const post = getPost({ slug: decodeURIComponent(slug), locale });
+  const post = getPost({ slug: safeDecodeURIComponent(slug), locale });
 
   if (!post) {
     return {};
@@ -93,7 +93,7 @@ export default async function PostPage({ params }: PostProps) {
   setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "Article" });
-  const post = getPost({ slug: decodeURIComponent(slug), locale });
+  const post = getPost({ slug: safeDecodeURIComponent(slug), locale });
 
   if (!post) {
     notFound();

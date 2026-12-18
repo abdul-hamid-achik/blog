@@ -7,17 +7,18 @@ import {
 export { ContentType, Locale } from "./types";
 import { ContentType, Locale } from "./types";
 
-const allDocuments = [...posts, ...pages, ...paintings, ...prompts];
+// Public content only: AI system prompts are never exposed through data helpers.
+const allDocuments = [...posts, ...pages, ...paintings];
 
 type Posts = typeof posts;
-type Prompts = typeof prompts;
+export type Prompts = typeof prompts;
 type Content = typeof allDocuments;
 
 type ContentWithId<T> = T extends readonly (infer U)[]
   ? (U & { _id: string })[]
   : T & { _id: string };
 
-export type { Content, Posts, ContentWithId, Prompts };
+export type { Content, Posts, ContentWithId };
 export interface BaseParams {
   slug?: string;
   locale?: string;
@@ -34,10 +35,18 @@ export interface PostParams extends BaseParams {
 export type PageParams = BaseParams;
 export function getPost(params: BaseParams) {
   const { slug, locale } = params;
+  const normalizedSlug = slug?.replace(/^\/+/, "");
+
+  if (!normalizedSlug) {
+    return null;
+  }
 
   const post = posts.find(
     (post) =>
-      post.slug.includes(slug ?? "") && post.locale === (locale ?? Locale.EN),
+      (post.slugAsParams === normalizedSlug ||
+        post.slug === `/${normalizedSlug}`) &&
+      post.locale === (locale ?? Locale.EN) &&
+      post.public === true,
   );
 
   if (!post) {
@@ -89,11 +98,14 @@ export function getPosts(params?: PostParams) {
 
 export function getPainting(params: BaseParams) {
   const { slug, locale } = params;
+  const normalizedSlug = slug?.replace(/^\/+/, "");
 
   const painting = paintings.find(
     (painting) =>
-      painting.slug.includes(slug ?? "") &&
-      painting.locale === (locale ?? Locale.EN),
+      (normalizedSlug
+        ? painting.slugAsParams === normalizedSlug ||
+          painting.slug === `/${normalizedSlug}`
+        : true) && painting.locale === (locale ?? Locale.EN),
   );
 
   if (!painting) {
@@ -105,9 +117,13 @@ export function getPainting(params: BaseParams) {
 
 export function getPage(params?: PageParams) {
   const { slug, locale } = params ?? {};
+  const normalizedSlug = slug?.replace(/^\/+/, "");
 
   const page = pages.find((page) => {
-    const matchesSlug = slug ? page.slug.includes(slug) : true;
+    const matchesSlug = normalizedSlug
+      ? page.slugAsParams === normalizedSlug ||
+        page.slug === `/${normalizedSlug}`
+      : true;
     const matchesLocale = locale ? page.locale === locale : true;
     return matchesSlug && matchesLocale;
   });
@@ -133,6 +149,10 @@ export function getContent(
   if (locale) {
     everything = everything.filter((document) => document.locale === locale);
   }
+
+  everything = everything.filter(
+    (document) => !("public" in document && document.public === false),
+  );
 
   if (!ids || ids.length === 0) {
     return [

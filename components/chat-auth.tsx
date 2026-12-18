@@ -3,7 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { gql, useMutation } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { Loader2, Mail, MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
@@ -21,6 +22,17 @@ interface ChatAuthProps {
   className?: string;
 }
 
+interface RequestMagicLinkData {
+  requestMagicLink: {
+    success: boolean;
+    message: string;
+  };
+}
+
+interface RequestMagicLinkVariables {
+  email: string;
+}
+
 export function ChatAuth({ className }: ChatAuthProps) {
   const t = useTranslations("Chat");
   const emailId = useId();
@@ -29,7 +41,10 @@ export function ChatAuth({ className }: ChatAuthProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
-  const [requestMagicLink] = useMutation(REQUEST_MAGIC_LINK_MUTATION);
+  const [requestMagicLink] = useMutation<
+    RequestMagicLinkData,
+    RequestMagicLinkVariables
+  >(REQUEST_MAGIC_LINK_MUTATION);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

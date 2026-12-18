@@ -17,7 +17,7 @@ export const ChatBubble = forwardRef<HTMLButtonElement, ChatBubbleProps>(
         ref={ref}
         type="button"
         className="group fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[9997] flex h-14 items-center justify-center gap-2 rounded-full border border-primary-foreground/15 bg-primary px-4 text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.97] sm:h-12"
-        aria-label={t("open")}
+        aria-label={`${t("open")}: ${t("bubbleLabel")}`}
         {...props}
       >
         <span className="relative grid size-6 place-items-center">

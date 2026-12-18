@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai";
 import {
   getAuthenticatedUser,
+  getChatHistory,
   getMessageCount,
   isSiteOwner,
   type User,
@@ -32,6 +33,7 @@ import {
   getPromptWithParams,
 } from "@/lib/prompts";
 import {
+  checkAnonymousMessageRateLimit,
   checkContactRateLimit,
   checkIpRateLimit,
   checkRateLimit,
@@ -40,7 +42,7 @@ import {
   recordAbuseStrike,
 } from "@/lib/rate-limit";
 import { getLocalizedPath } from "@/lib/site-url";
-import { isProduction } from "@/lib/utils";
+import { isProduction, isSafeInternalPath } from "@/lib/utils";
 import type { Page, Painting, Post } from "content-collections";
 import { eq } from "drizzle-orm";
 import { isStepCount, type ModelMessage, streamText, tool } from "ai";
@@ -233,7 +235,12 @@ const inputSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   sessionId: z.string().uuid(),
   history: z.array(historyMessageSchema).max(50),
-  currentPageUrl: z.string().max(500).optional(),
+  currentPageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(isSafeInternalPath, { message: "Invalid current page URL" })
+    .optional(),
 });
 
 type StoredContent<T> = T & { _id: string };
@@ -439,6 +446,9 @@ const createTools = (locale: Locale, contactContext?: ContactToolContext) => ({
       query: z.string().describe("The search query to find relevant content"),
       limit: z
         .number()
+        .int()
+        .min(1)
+        .max(10)
         .optional()
         .default(5)
         .describe("Maximum number of results to return"),
@@ -521,6 +531,9 @@ const createTools = (locale: Locale, contactContext?: ContactToolContext) => ({
     inputSchema: z.object({
       limit: z
         .number()
+        .int()
+        .min(1)
+        .max(10)
         .optional()
         .default(5)
         .describe("Number of posts to return"),
@@ -540,6 +553,9 @@ const createTools = (locale: Locale, contactContext?: ContactToolContext) => ({
     inputSchema: z.object({
       limit: z
         .number()
+        .int()
+        .min(1)
+        .max(10)
         .optional()
         .default(5)
         .describe("Number of paintings to return"),
@@ -769,8 +785,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body: unknown = await request.json();
-    const { message, sessionId, history, currentPageUrl } =
-      inputSchema.parse(body);
+    const { message, sessionId, currentPageUrl } = inputSchema.parse(body);
 
     const clientIp = getClientIp(request);
 
@@ -809,6 +824,14 @@ export async function POST(request: NextRequest) {
     if (!user.isAuthenticated) {
       const messageCount = await getMessageCount(sessionId);
       if (messageCount >= FREE_MESSAGE_LIMIT) {
+        return new Response(responseCopy.authenticationRequired, {
+          status: 401,
+          headers: getDenyHeaders(request),
+        });
+      }
+
+      const anonymousRateLimit = await checkAnonymousMessageRateLimit(clientIp);
+      if (!anonymousRateLimit.allowed) {
         return new Response(responseCopy.authenticationRequired, {
           status: 401,
           headers: getDenyHeaders(request),
@@ -888,8 +911,11 @@ When the user asks about "this page", "this post", "this article", or anything a
 
     finalSystemPrompt += `\n\n${LANGUAGE_INSTRUCTIONS[locale]}`;
 
+    // Build conversation history from server-stored turns only. Client
+    // history is untrusted and never passed to the model.
+    const storedHistory = await getChatHistory(sessionId);
     const messages: ModelMessage[] = [
-      ...history.map(({ role, content }) => ({ role, content })),
+      ...storedHistory.map(({ role, content }) => ({ role, content })),
       { role: "user", content: message },
     ];
 

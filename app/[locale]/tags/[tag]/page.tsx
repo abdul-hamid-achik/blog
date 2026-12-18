@@ -1,7 +1,7 @@
 import { allPosts } from "content-collections";
 import { getPosts } from "@/lib/data";
 import { getLocalizedUrl, getOgImageUrl } from "@/lib/site-url";
-import { getBaseURL } from "@/lib/utils";
+import { getBaseURL, safeDecodeURIComponent } from "@/lib/utils";
 import { locales } from "@/navigation";
 import { Link } from "@/navigation";
 import { DateTime } from "luxon";
@@ -22,7 +22,7 @@ export async function generateMetadata({
   const { tag, locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Archive" });
-  const decodedTag = decodeURIComponent(tag);
+  const decodedTag = safeDecodeURIComponent(tag);
   const posts = getPosts({
     tag: decodedTag,
     locale,
@@ -89,7 +89,7 @@ export default async function TagPage({ params }: TagProps) {
   const t = await getTranslations({ locale, namespace: "Archive" });
   const posts =
     getPosts({
-      tag: decodeURIComponent(tag),
+      tag: safeDecodeURIComponent(tag),
       locale,
     }) ?? [];
 
@@ -102,7 +102,7 @@ export default async function TagPage({ params }: TagProps) {
           {t("tagKicker")} / {locale.toUpperCase()}
         </p>
         <h1 className="mt-5 text-4xl font-semibold tracking-[-0.05em] sm:text-6xl">
-          #{decodeURIComponent(tag)}
+          #{safeDecodeURIComponent(tag)}
         </h1>
         <p className="mt-4 text-sm text-muted-foreground">
           {t("postCount", { count: posts.length })}
