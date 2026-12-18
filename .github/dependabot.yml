@@ -11,10 +11,6 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
-      # Keep Node type definitions aligned with the Node 24 runtime.
-      - dependency-name: "@types/node"
-        update-types:
-          - version-update:semver-major
     groups:
       production-minor-and-patch:
         dependency-type: production

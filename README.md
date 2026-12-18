@@ -21,7 +21,7 @@ The site combines two related archives:
 
 | Area          | Implementation                                                  |
 | ------------- | --------------------------------------------------------------- |
-| Application   | Next.js 16, React 19, TypeScript                                |
+| Application   | Next.js 16, React 19, TypeScript 7                              |
 | Styling       | Tailwind CSS 4, Geist, Radix UI                                 |
 | Content       | Content Collections, MDX, Zod                                   |
 | Localization  | `next-intl` with EN, ES, and RU                                 |
@@ -33,8 +33,8 @@ The site combines two related archives:
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) for dependency management and project scripts.
-- Node.js 24 LTS (the version pinned by `.node-version` and `.tool-versions`).
+- [Bun](https://bun.sh/) 1.4.5 (pinned by `.bun-version`) for dependency management and project scripts.
+- Node.js 26 LTS (the version pinned by `.node-version` and `.tool-versions`).
 - [Cairntrace](https://github.com/abdul-hamid-achik/cairntrace) v3.3.2 and
   [agent-browser](https://agent-browser.dev/) 0.45.1 for the UI suite.
 - Credentials for the external services enabled by `env.mjs`.
