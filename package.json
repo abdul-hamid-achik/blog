@@ -98,6 +98,7 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "agent-browser": "0.45.1",
     "axe-core": "^4.14.1",
@@ -113,7 +114,7 @@
     "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.1.2"
   },
   "overrides": {
