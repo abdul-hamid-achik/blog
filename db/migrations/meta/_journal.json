@@ -22,6 +22,13 @@
       "when": 1734567890000,
       "tag": "0002_verification_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797575879121,
+      "tag": "0003_reconcile_schema",
+      "breakpoints": true
     }
   ]
 }
