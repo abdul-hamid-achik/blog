@@ -1,10 +1,8 @@
 import { documents } from "@/db/schema";
-import { env } from "@/env.mjs";
 import { db } from "@/lib/db";
 import { localizeSearchDocument } from "@/lib/search-localization";
 import { isProduction } from "@/lib/utils";
 import { gateway } from "@ai-sdk/gateway";
-import { createOpenAI } from "@ai-sdk/openai";
 import { embed, embedMany } from "ai";
 import { sql } from "drizzle-orm";
 
@@ -42,11 +40,8 @@ export function getConciergeProviderOptions({
   };
 }
 
-// AI Gateway does not support embeddings, so this remains a direct provider.
-const openai = createOpenAI({
-  apiKey: env.OPENAI_API_KEY ?? env.OPEN_AI_API_KEY,
-});
-const embeddingModel = openai.embedding("text-embedding-3-small");
+// Must stay on the model that produced the stored vectors (see db/schema.ts).
+const embeddingModel = gateway.embeddingModel("openai/text-embedding-3-small");
 
 // Generate embeddings for multiple texts
 export async function generateEmbeddings(texts: string[]) {

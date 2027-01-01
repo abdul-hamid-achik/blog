@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  gateway: vi.fn(() => ({ id: "gateway-model" })),
-  createOpenAI: vi.fn(() => ({
-    embedding: vi.fn(() => ({ id: "embedding-model" })),
-  })),
+  gateway: Object.assign(
+    vi.fn(() => ({ id: "gateway-model" })),
+    { embeddingModel: vi.fn((id: string) => ({ id })) },
+  ),
   embed: vi.fn(),
   embedMany: vi.fn(),
   execute: vi.fn(),
@@ -12,17 +12,11 @@ const mocks = vi.hoisted(() => ({
     strings: [...strings],
     values,
   })),
-  env: {
-    OPENAI_API_KEY: "primary-key",
-    OPEN_AI_API_KEY: "legacy-key",
-  },
 }));
 
 vi.mock("@ai-sdk/gateway", () => ({ gateway: mocks.gateway }));
-vi.mock("@ai-sdk/openai", () => ({ createOpenAI: mocks.createOpenAI }));
 vi.mock("ai", () => ({ embed: mocks.embed, embedMany: mocks.embedMany }));
 vi.mock("@/lib/db", () => ({ db: { execute: mocks.execute } }));
-vi.mock("@/env.mjs", () => ({ env: mocks.env }));
 vi.mock("@/db/schema", () => ({ documents: { name: "documents" } }));
 vi.mock("drizzle-orm", () => ({ sql: mocks.sql }));
 
@@ -39,7 +33,7 @@ describe("AI provider helpers", () => {
     mocks.embedMany.mockResolvedValue({ embeddings: [[0.1], [0.2]] });
   });
 
-  it("configures the primary concierge and direct embedding models once", () => {
+  it("configures the primary concierge model", () => {
     expect(conciergeModel).toEqual({ id: "gateway-model" });
   });
 
@@ -70,7 +64,7 @@ describe("AI provider helpers", () => {
       [0.2],
     ]);
     expect(mocks.embedMany).toHaveBeenCalledWith({
-      model: { id: "embedding-model" },
+      model: { id: "openai/text-embedding-3-small" },
       values: ["one", "two"],
     });
   });
@@ -91,7 +85,7 @@ describe("AI provider helpers", () => {
     const results = await searchSimilarContent("Lacan", "es", 3);
 
     expect(mocks.embed).toHaveBeenCalledWith({
-      model: { id: "embedding-model" },
+      model: { id: "openai/text-embedding-3-small" },
       value: "Lacan",
     });
     expect(mocks.sql).toHaveBeenCalled();

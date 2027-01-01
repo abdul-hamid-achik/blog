@@ -58,8 +58,7 @@ Create `.env.local`. The environment schema in `env.mjs` is the source of truth;
 | Email                     | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` (required for inbound forwarding)               |
 | Owner-aware concierge     | `SITE_OWNER_EMAIL`, `SITE_INBOUND_EMAIL` (both optional; defaults are documented in code) |
 | Graph metadata            | `APOLLO_KEY`, `APOLLO_GRAPH_REF`                                                          |
-| AI Gateway concierge      | `VERCEL_OIDC_TOKEN` or `AI_GATEWAY_API_KEY`                                               |
-| OpenAI embeddings         | `OPENAI_API_KEY` (`OPEN_AI_API_KEY` remains a legacy fallback)                            |
+| AI Gateway (chat, search) | `VERCEL_OIDC_TOKEN` or `AI_GATEWAY_API_KEY`                                               |
 
 Vercel deployments use the automatically provisioned OIDC token, so an
 additional Gateway key is normally unnecessary. To use an API key instead,

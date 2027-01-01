@@ -6,8 +6,6 @@ export const env = createEnv({
   server: {
     AI_GATEWAY_API_KEY: z.string().min(1).optional(),
     VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
-    OPENAI_API_KEY: z.string().min(1).optional(),
-    OPEN_AI_API_KEY: z.string().min(1).optional(),
     APOLLO_KEY: z.string(),
     APOLLO_GRAPH_REF: z.string(),
     KV_REST_API_URL: z.url(),
@@ -27,8 +25,6 @@ export const env = createEnv({
   runtimeEnv: {
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-    OPEN_AI_API_KEY: process.env.OPEN_AI_API_KEY,
     APOLLO_KEY: process.env.APOLLO_KEY,
     APOLLO_GRAPH_REF: process.env.APOLLO_GRAPH_REF,
     KV_REST_API_URL: process.env.KV_REST_API_URL,

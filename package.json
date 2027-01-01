@@ -36,7 +36,6 @@
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.175",
-    "@ai-sdk/openai": "^4.0.140",
     "@apollo/client": "4.3.11",
     "@apollo/server": "6.0.1",
     "@apollo/subgraph": "2.17.1",
