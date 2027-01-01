@@ -5,6 +5,7 @@ import {
   getModerationBlockMessage,
 } from "@/lib/chat-safety";
 import {
+  CONCIERGE_MAX_OUTPUT_TOKENS,
   conciergeModel,
   getConciergeProviderOptions,
   searchSimilarContent,
@@ -865,6 +866,7 @@ async function summarizeConversation(sessionId: string, locale: Locale) {
 
     const { text: summary } = await generateText({
       model: conciergeModel,
+      maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
       instructions: getLocaleInstruction(locale),
       prompt: CONCIERGE_COPY[locale].fallback.summaryPrompt(conversationText),
       providerOptions: getConciergeProviderOptions({
@@ -1138,6 +1140,7 @@ This is critical for providing relevant context about what they're actually view
 
         const result = await generateText({
           model: conciergeModel,
+          maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
           instructions: finalInstructions,
           messages,
           tools,
@@ -1170,6 +1173,7 @@ This is critical for providing relevant context about what they're actually view
             try {
               const followUpResult = await generateText({
                 model: conciergeModel,
+                maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
                 instructions: `${finalInstructions}\n\n${copy.fallback.followUpInstruction}`,
                 messages: [
                   ...messages,
@@ -1432,6 +1436,15 @@ This is critical for providing relevant context about what they're actually view
         };
       }
 
+      // Anonymous readers share one daily budget across chat and answers.
+      if (!context.user.isAuthenticated) {
+        const anonymousRateLimit =
+          await checkAnonymousMessageRateLimit(clientIp);
+        if (!anonymousRateLimit.allowed) {
+          throw new Error(copy.auth.emailRequired(FREE_MESSAGE_LIMIT));
+        }
+      }
+
       try {
         const tools = createTools(userLocale);
         const defaultParams = getDefaultPromptParams(userLocale);
@@ -1452,6 +1465,7 @@ This is critical for providing relevant context about what they're actually view
         // Use the AI to answer the question with RAG
         const result = await generateText({
           model: conciergeModel,
+          maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
           instructions: [
             personalityPrompt,
             toolInstructions,

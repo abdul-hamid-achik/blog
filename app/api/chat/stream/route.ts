@@ -1,5 +1,6 @@
 import { chatMessages, chatSessions } from "@/db/schema";
 import {
+  CONCIERGE_MAX_OUTPUT_TOKENS,
   conciergeModel,
   getConciergeProviderOptions,
   searchSimilarContent,
@@ -964,6 +965,7 @@ When the user asks about "this page", "this post", "this article", or anything a
 
           const result = streamText({
             model: conciergeModel,
+            maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
             instructions: finalSystemPrompt,
             messages,
             tools,

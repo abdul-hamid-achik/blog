@@ -5,6 +5,7 @@ import { isProduction } from "@/lib/utils";
 import {
   ABUSE_THRESHOLD,
   ABUSE_WINDOW_SECONDS,
+  DAILY_MESSAGE_LIMIT,
   FREE_MESSAGE_LIMIT,
   TEMP_BLOCK_SECONDS,
 } from "@/lib/constants";
@@ -85,6 +86,23 @@ const searchRateLimiter = new Ratelimit({
   prefix: "ratelimit:search",
 });
 
+// Shared by every paid chat path, so an account cannot spend all day at the
+// per-minute rate.
+const dailyMessageRateLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(DAILY_MESSAGE_LIMIT, "24 h"),
+  prefix: "ratelimit:daily-messages",
+});
+
+/**
+ * Upstash reports success when Redis does not answer in time. Limits that
+ * protect paid calls or outgoing email must deny in that case.
+ */
+async function limitOrDeny(limiter: Ratelimit, key: string) {
+  const result = await limiter.limit(key);
+  return result.reason === "timeout" ? { ...result, success: false } : result;
+}
+
 export async function checkRateLimit(
   userId: string,
   type: "site" | "chat" | "stream" = "chat",
@@ -95,7 +113,15 @@ export async function checkRateLimit(
       : type === "stream"
         ? streamRateLimiter
         : chatRateLimiter;
-  const result = await limiter.limit(userId);
+  let result =
+    type === "site"
+      ? await limiter.limit(userId)
+      : await limitOrDeny(limiter, userId);
+
+  if (type !== "site" && result.success) {
+    const daily = await limitOrDeny(dailyMessageRateLimiter, userId);
+    if (!daily.success) result = daily;
+  }
 
   if (!result.success && !isProduction) {
     console.warn(`⚠️ DEV MODE: ${type} rate limit exceeded for ${userId}.`);
@@ -110,12 +136,12 @@ export async function checkRateLimit(
 }
 
 export async function checkIpRateLimit(ip: string) {
-  const result = await ipChatRateLimiter.limit(ip);
+  const result = await limitOrDeny(ipChatRateLimiter, ip);
   return { allowed: result.success, remaining: result.remaining };
 }
 
 export async function checkContactRateLimit(userId: string) {
-  const result = await contactRateLimiter.limit(userId);
+  const result = await limitOrDeny(contactRateLimiter, userId);
   return {
     allowed: result.success,
     remaining: result.remaining,
@@ -124,27 +150,27 @@ export async function checkContactRateLimit(userId: string) {
 }
 
 export async function checkAnonymousMessageRateLimit(ip: string) {
-  const result = await anonymousMessageRateLimiter.limit(ip);
+  const result = await limitOrDeny(anonymousMessageRateLimiter, ip);
   return { allowed: result.success, remaining: result.remaining };
 }
 
 export async function checkMagicLinkRateLimit(emailHash: string) {
-  const result = await magicLinkEmailRateLimiter.limit(emailHash);
+  const result = await limitOrDeny(magicLinkEmailRateLimiter, emailHash);
   return { allowed: result.success, remaining: result.remaining };
 }
 
 export async function checkMagicLinkIpRateLimit(ip: string) {
-  const result = await magicLinkIpRateLimiter.limit(ip);
+  const result = await limitOrDeny(magicLinkIpRateLimiter, ip);
   return { allowed: result.success, remaining: result.remaining };
 }
 
 export async function checkAnswerRateLimit(ip: string) {
-  const result = await answerRateLimiter.limit(ip);
+  const result = await limitOrDeny(answerRateLimiter, ip);
   return { allowed: result.success, remaining: result.remaining };
 }
 
 export async function checkSearchRateLimit(ip: string) {
-  const result = await searchRateLimiter.limit(ip);
+  const result = await limitOrDeny(searchRateLimiter, ip);
   return { allowed: result.success, remaining: result.remaining };
 }
 

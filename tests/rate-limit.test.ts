@@ -102,6 +102,7 @@ describe("rate limiting and abuse escalation", () => {
       ["ratelimit:magic-link-ip", { count: 10, duration: "1 h" }],
       ["ratelimit:answer", { count: 10, duration: "1 m" }],
       ["ratelimit:search", { count: 30, duration: "1 m" }],
+      ["ratelimit:daily-messages", { count: 100, duration: "24 h" }],
     ]);
   });
 
@@ -117,6 +118,46 @@ describe("rate limiting and abuse escalation", () => {
       reset: 123,
     });
     expect(limiter(prefix)).toHaveBeenCalledWith("user-1");
+  });
+
+  it.each(["chat", "stream"] as const)(
+    "denies %s once the shared daily budget is spent",
+    async (type) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      limiter("ratelimit:daily-messages").mockResolvedValueOnce({
+        success: false,
+        remaining: 0,
+        reset: 789,
+      });
+
+      await expect(checkRateLimit("user-1", type)).resolves.toMatchObject({
+        allowed: false,
+        reset: 789,
+      });
+    },
+  );
+
+  it("denies paid calls but not page views when Redis times out", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const timeout = {
+      success: true,
+      reason: "timeout",
+      remaining: 0,
+      reset: 0,
+    };
+    for (const prefix of ["stream", "anonymous-messages", "site"]) {
+      limiter(`ratelimit:${prefix}`).mockResolvedValueOnce(timeout);
+    }
+
+    await expect(checkRateLimit("user-1", "stream")).resolves.toMatchObject({
+      allowed: false,
+    });
+    await expect(
+      checkAnonymousMessageRateLimit("10.0.0.1"),
+    ).resolves.toMatchObject({ allowed: false });
+    await expect(checkRateLimit("user-1", "site")).resolves.toMatchObject({
+      allowed: true,
+    });
   });
 
   it("defaults to chat and warns for a development rejection", async () => {

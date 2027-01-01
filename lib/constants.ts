@@ -1,6 +1,9 @@
 // Free message limit for unauthenticated users
 export const FREE_MESSAGE_LIMIT = 5;
 
+// Daily ceiling on paid model turns for one signed-in reader
+export const DAILY_MESSAGE_LIMIT = 100;
+
 // Abuse escalation settings
 export const ABUSE_THRESHOLD = Number(process.env.ABUSE_THRESHOLD ?? 5);
 export const ABUSE_WINDOW_SECONDS = Number(

@@ -11,6 +11,9 @@ const CONCIERGE_FALLBACK_MODEL = "google/gemini-3-flash";
 
 export const conciergeModel = gateway(CONCIERGE_PRIMARY_MODEL);
 
+/** Output ceiling per model step. Includes any reasoning tokens. */
+export const CONCIERGE_MAX_OUTPUT_TOKENS = 2_000;
+
 interface ConciergeGatewayOptions {
   feature: string;
   user: string;
